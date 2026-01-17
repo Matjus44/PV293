@@ -1,8 +1,30 @@
+# Build results
 bin/
 obj/
-/packages/
+
+# IDE
+.idea/
+.vs/
+*.user
+*.suo
 riderModule.iml
 /_ReSharper.Caches/
-CLAUDE.md
-.idea/
+
+# NuGet
+/packages/
+*.nupkg
+
+# Local settings
+appsettings.Development.json
+appsettings.Local.json
+
+# Claude Code
 .claude/
+CLAUDE.md
+
+# Docker
+docker-compose.override.yml
+
+# OS
+.DS_Store
+Thumbs.db

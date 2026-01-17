@@ -1,0 +1,135 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: qcs-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: qualitycontrol
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d qualitycontrol"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - qcs-network
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: qcs-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"    # AMQP
+      - "15672:15672"  # Management UI
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - qcs-network
+
+  product-service:
+    build:
+      context: .
+      dockerfile: src/ProductService/ProductService.Api/Dockerfile
+    container_name: qcs-product-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__Database: "Host=postgres;Database=qualitycontrol;Username=postgres;Password=postgres;Search Path=product"
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Username: guest
+      RabbitMQ__Password: guest
+    ports:
+      - "5001:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - qcs-network
+
+  equipment-service:
+    build:
+      context: .
+      dockerfile: src/EquipmentService/EquipmentService.Api/Dockerfile
+    container_name: qcs-equipment-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__Database: "Host=postgres;Database=qualitycontrol;Username=postgres;Password=postgres;Search Path=equipment"
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Username: guest
+      RabbitMQ__Password: guest
+    ports:
+      - "5002:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - qcs-network
+
+  inspection-service:
+    build:
+      context: .
+      dockerfile: src/InspectionService/InspectionService.Api/Dockerfile
+    container_name: qcs-inspection-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__Database: "Host=postgres;Database=qualitycontrol;Username=postgres;Password=postgres;Search Path=inspection"
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Username: guest
+      RabbitMQ__Password: guest
+    ports:
+      - "5003:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - qcs-network
+
+  ncr-service:
+    build:
+      context: .
+      dockerfile: src/NonConformanceService/NonConformanceService.Api/Dockerfile
+    container_name: qcs-ncr-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__Database: "Host=postgres;Database=qualitycontrol;Username=postgres;Password=postgres;Search Path=ncr"
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Username: guest
+      RabbitMQ__Password: guest
+    ports:
+      - "5004:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - qcs-network
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
+
+networks:
+  qcs-network:
+    driver: bridge
