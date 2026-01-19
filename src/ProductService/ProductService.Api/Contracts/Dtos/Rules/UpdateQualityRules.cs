@@ -1,3 +1,12 @@
+using Shared.Contracts.Enums;
+
 namespace ProductService.Api.Contracts.Dtos.Rules;
 
-public record UpdateQualityRules();
+public sealed record UpdateQualityRuleRequest(
+    RuleType RuleType,
+    decimal? MinValue,
+    decimal? MaxValue,
+    decimal? ExpectedValue,
+    decimal? Tolerance,
+    string[]? AllowedValues
+);

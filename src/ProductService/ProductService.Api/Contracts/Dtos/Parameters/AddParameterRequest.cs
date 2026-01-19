@@ -1,3 +1,9 @@
+using Shared.Contracts.Enums;
+
 namespace ProductService.Api.Contracts.Dtos.Parameters;
 
-public record AddParameterRequest();
+public sealed record AddParameterRequest(
+    string Name,
+    string Unit,
+    DataType DataType
+);

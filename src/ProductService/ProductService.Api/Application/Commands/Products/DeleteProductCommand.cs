@@ -1,3 +1,5 @@
 namespace ProductService.Api.Application.Commands.Products;
 
-public record DeleteProductCommand();
+public sealed record DeleteProductCommand(Guid ProductId);
+
+public sealed record DeleteProductResult(Guid ProductId);
