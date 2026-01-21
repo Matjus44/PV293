@@ -1,9 +1,7 @@
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using ProductService.Api.Application;
 using ProductService.Api.Application.Abstractions;
-using ProductService.Api.Application.Handlers.Parameters;
-using ProductService.Api.Application.Handlers.Products;
-using ProductService.Api.Application.Handlers.Rules;
 using ProductService.Api.Infrastructure;
 using ProductService.Api.Infrastructure.Messaging;
 using ProductService.Api.Infrastructure.Repositories;
@@ -11,20 +9,25 @@ using ProductService.Api.Infrastructure.UnitOfWork;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Controllers + Swagger
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.CustomSchemaIds(type => type.FullName);
+});
 
-// DbContext
 builder.Services.AddDbContext<ProductDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Database")));
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("Database"),
+        npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")
+    ));
 
-// MassTransit (RabbitMQ)
+// MassTransit
 builder.Services.AddMassTransit(x =>
 {
     x.SetKebabCaseEndpointNameFormatter();
 
+    // x.AddConsumers(typeof(Program).Assembly); // ak máš consumerov
     x.UsingRabbitMq((context, cfg) =>
     {
         var rabbitConfig = builder.Configuration.GetSection("RabbitMQ");
@@ -34,36 +37,24 @@ builder.Services.AddMassTransit(x =>
             h.Username(rabbitConfig["Username"] ?? "guest");
             h.Password(rabbitConfig["Password"] ?? "guest");
         });
-        
-        // cfg.ConfigureEndpoints(context);
+
+        // cfg.ConfigureEndpoints(context); // zapni keď máš consumerov
     });
 });
 
-// Application abstractions -> Infrastructure implementations
+// Infra impl
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
 builder.Services.AddScoped<IEventBus, MassTransitEventBus>();
 
-// Handlers
-builder.Services.AddScoped<CreateProductCommandHandler>();
-builder.Services.AddScoped<UpdateProductCommandHandler>();
-builder.Services.AddScoped<DeleteProductCommandHandler>();
-builder.Services.AddScoped<AddParameterCommandHandler>();
-builder.Services.AddScoped<UpdateQualityRuleCommandHandler>();
+// Register Handlers
+builder.Services.AddApplication();
 
-builder.Services.AddDbContext<ProductDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("Database"),
-        npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")
-    ));
-
-// Health checks
 builder.Services.AddHealthChecks()
     .AddNpgSql(builder.Configuration.GetConnectionString("Database")!);
 
 var app = builder.Build();
 
-// Swagger
 app.UseSwagger();
 app.UseSwaggerUI();
 
