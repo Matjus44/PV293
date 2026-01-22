@@ -100,4 +100,16 @@ public class Product : IEntity
 
         Code = code.Trim();
     }
+    
+    public void RemoveParameter(Guid parameterId)
+    {
+        EnsureNotDeleted();
+
+        var p = _parameters.FirstOrDefault(x => x.Id == parameterId);
+        if (p is null)
+            throw new NotFoundException($"Parameter '{parameterId}' was not found.");
+
+        _parameters.Remove(p);
+    }
+
 }
