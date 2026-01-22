@@ -3,10 +3,10 @@ using Microsoft.AspNetCore.Mvc;
 namespace ProductService.Api.Application.Features.Parameters.AddParameter;
 
 [ApiController]
-[Route("api/products/{productId:guid}")]
+[Route("api/products/{productId:guid}/parameters")]
 public sealed class Endpoint : ControllerBase
 {
-    [HttpPost("parameters")]
+    [HttpPost]
     [ProducesResponseType(typeof(object), StatusCodes.Status201Created)]
     public async Task<IActionResult> AddParameter(
         [FromRoute] Guid productId,

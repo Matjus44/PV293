@@ -35,4 +35,11 @@ public sealed class ProductRepository : IProductRepository
 
         return q.FirstOrDefaultAsync(p => p.Id == productId, ct);
     }
+    
+    public async Task<IReadOnlyList<Product>> ListAsync(CancellationToken ct = default)
+    {
+        return await _db.Products
+            .AsNoTracking()
+            .ToListAsync(ct);
+    }
 }

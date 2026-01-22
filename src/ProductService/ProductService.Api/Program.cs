@@ -27,7 +27,7 @@ builder.Services.AddMassTransit(x =>
 {
     x.SetKebabCaseEndpointNameFormatter();
 
-    // x.AddConsumers(typeof(Program).Assembly); // ak máš consumerov
+    // x.AddConsumers(typeof(Program).Assembly);
     x.UsingRabbitMq((context, cfg) =>
     {
         var rabbitConfig = builder.Configuration.GetSection("RabbitMQ");
@@ -38,7 +38,7 @@ builder.Services.AddMassTransit(x =>
             h.Password(rabbitConfig["Password"] ?? "guest");
         });
 
-        // cfg.ConfigureEndpoints(context); // zapni keď máš consumerov
+        // cfg.ConfigureEndpoints(context);
     });
 });
 
