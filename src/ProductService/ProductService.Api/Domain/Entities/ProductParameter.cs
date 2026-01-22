@@ -91,6 +91,44 @@ public class ProductParameter : IEntity
 
         return newVersion;
     }
+    
+    public QualityRuleVersion DeleteRuleVersion(Guid? ruleVersionId = null)
+    {
+        // is something to delete ?
+        if (ruleVersionId is null && CurrentRuleVersionId is null)
+            throw new NotFoundException("No quality rule exists for this parameter.");
+
+        // choose target version
+        var targetId = ruleVersionId ?? CurrentRuleVersionId!.Value;
+
+        var target = _ruleVersions.FirstOrDefault(v => v.Id == targetId);
+        if (target is null)
+            throw new NotFoundException($"Rule version '{targetId}' was not found.");
+
+        var now = DateTime.UtcNow;
+
+        // soft-delete = close
+        target.Close(now);
+
+        // if we deleted current -> compute new current
+        if (CurrentRuleVersionId == target.Id)
+        {
+            var nextCurrent =
+                _ruleVersions
+                    .Where(v => v.Id != target.Id)
+                    .OrderByDescending(v => v.Version)
+                    .FirstOrDefault(v => v.ValidToUtc is null)
+                ?? _ruleVersions
+                    .Where(v => v.Id != target.Id)
+                    .OrderByDescending(v => v.Version)
+                    .FirstOrDefault();
+
+            CurrentRuleVersionId = nextCurrent?.Id;
+        }
+
+        return target;
+    }
+
 
     private static void ValidateRule(
         RuleType ruleType,

@@ -85,6 +85,12 @@ public record QualityRuleDeleted : IEvent
 {
     public Guid EventId { get; init; } = Guid.NewGuid();
     public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+
     public required Guid ProductId { get; init; }
     public required Guid ParameterId { get; init; }
+
+    public required Guid DeletedRuleVersionId { get; init; }
+    public required int DeletedVersion { get; init; }
+
+    public Guid? NewCurrentRuleVersionId { get; init; }
 }

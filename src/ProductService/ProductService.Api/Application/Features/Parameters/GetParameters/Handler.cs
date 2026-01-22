@@ -1,7 +1,7 @@
 using ProductService.Api.Application.Abstractions;
 using ProductService.Api.Domain.Exceptions;
 
-namespace ProductService.Api.Application.Features.Parameters.GetParametersByProductId;
+namespace ProductService.Api.Application.Features.Parameters.GetParameters;
 
 public sealed class Handler
 {

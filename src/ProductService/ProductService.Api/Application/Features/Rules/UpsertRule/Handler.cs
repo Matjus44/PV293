@@ -2,7 +2,7 @@ using ProductService.Api.Application.Abstractions;
 using ProductService.Api.Domain.Exceptions;
 using Shared.Contracts.Events;
 
-namespace ProductService.Api.Application.Features.Rules.CreateRule;
+namespace ProductService.Api.Application.Features.Rules.UpsertRule;
 
 public class Handler
 {

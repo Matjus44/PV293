@@ -1,10 +1,8 @@
 using Shared.Contracts.Enums;
 
-namespace ProductService.Api.Application.Features.Rules.CreateRule;
+namespace ProductService.Api.Application.Features.Rules.UpsertRule;
 
-public sealed record Command(
-    Guid ProductId,
-    Guid ParameterId,
+public sealed record Request(
     RuleType RuleType,
     decimal? MinValue,
     decimal? MaxValue,

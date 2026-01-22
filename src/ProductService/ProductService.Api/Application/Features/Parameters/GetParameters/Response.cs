@@ -1,4 +1,4 @@
-namespace ProductService.Api.Application.Features.Parameters.GetParametersByProductId;
+namespace ProductService.Api.Application.Features.Parameters.GetParameters;
 using Shared.Contracts.Enums;
 
 public sealed record Response(IReadOnlyList<Response.Item> Items)

@@ -1,32 +1,23 @@
 using Microsoft.AspNetCore.Mvc;
 
-namespace ProductService.Api.Application.Features.Rules.CreateRule;
+namespace ProductService.Api.Application.Features.Rules.DeleteRuleById;
 
 [ApiController]
 [Route("api/products/{productId:guid}/parameters/{parameterId:guid}/rules")]
-public class Endpoint : ControllerBase 
+public sealed class Endpoint : ControllerBase
 {
-    // Upsert quality rule: creates first rule version if none exists,
-    [HttpPut]
+    [HttpDelete("{ruleVersionId:guid}")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Upsert(
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteById(
         [FromRoute] Guid productId,
         [FromRoute] Guid parameterId,
-        [FromBody] Request request,
+        [FromRoute] Guid ruleVersionId,
         [FromServices] Handler handler,
         CancellationToken ct)
     {
         var result = await handler.HandleAsync(
-            new Command(
-                productId,
-                parameterId,
-                request.RuleType,
-                request.MinValue,
-                request.MaxValue,
-                request.ExpectedValue,
-                request.Tolerance,
-                request.AllowedValues
-            ),
+            new Command(productId, parameterId, ruleVersionId),
             ct
         );
 

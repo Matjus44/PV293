@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
-namespace ProductService.Api.Application.Features.Parameters.GetParametersByProductId;
+namespace ProductService.Api.Application.Features.Parameters.GetParameters;
 
 [ApiController]
 [Route("api/products/{productId:guid}/parameters")]
