@@ -1,12 +1,20 @@
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using InspectionService.Api.Infrastructure;
+using InspectionService.Api.Features.Inspections;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add DbContext
 builder.Services.AddDbContext<InspectionDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Database")));
+{
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("Database"),
+        npgsqlOptions =>
+        {
+            npgsqlOptions.MigrationsHistoryTable("__EFMigrationsHistory", "inspection");
+        });
+});
 
 // Add MassTransit with RabbitMQ
 builder.Services.AddMassTransit(x =>
@@ -31,9 +39,68 @@ builder.Services.AddMassTransit(x =>
 builder.Services.AddHealthChecks()
     .AddNpgSql(builder.Configuration.GetConnectionString("Database")!);
 
+// API
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new()
+    {
+        Title = "Inspection Service API",
+        Version = "v1",
+        Description = "API for quality inspections and measurements"
+    });
+});
+
+// CORS
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
 var app = builder.Build();
 
+// Database migration
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<InspectionDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+
+    try
+    {
+        logger.LogInformation("Applying database migrations...");
+        await context.Database.MigrateAsync();
+        logger.LogInformation("Database migrations applied successfully");
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "An error occurred while migrating the database");
+    }
+}
+
+// Middleware pipeline
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Inspection Service API v1");
+    });
+}
+
+app.UseCors();
+
+// Map endpoints
 app.MapHealthChecks("/health");
 app.MapGet("/", () => "Inspection Service is running");
+
+// Inspection endpoints
+app.MapPost("/api/inspections", SubmitInspection.Endpoint.Handle);
+app.MapGet("/api/inspections", GetInspections.Endpoint.Handle);
+app.MapGet("/api/inspections/{id:guid}", GetInspection.Endpoint.Handle);
 
 app.Run();

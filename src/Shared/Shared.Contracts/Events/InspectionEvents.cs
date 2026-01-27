@@ -61,3 +61,56 @@ public record InspectionRejected : IEvent
     public Guid? EquipmentId { get; init; }
     public required string Reason { get; init; }
 }
+
+public record EquipmentChosen : IEvent
+{
+    public Guid EventId { get; init; } = Guid.NewGuid();
+    public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+    public required Guid InspectionId { get; init; }
+    public required Guid EquipmentId { get; init; }
+    public required string EquipmentIdentifier { get; init; }
+}
+
+public record InspectionDataRecorded : IEvent
+{
+    public Guid EventId { get; init; } = Guid.NewGuid();
+    public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+    public required Guid InspectionId { get; init; }
+    public required Guid ProductId { get; init; }
+    public required int MeasurementCount { get; init; }
+}
+
+public record EquipmentApproved : IEvent
+{
+    public Guid EventId { get; init; } = Guid.NewGuid();
+    public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+    public required Guid InspectionId { get; init; }
+    public required Guid EquipmentId { get; init; }
+}
+
+public record EquipmentRejected : IEvent
+{
+    public Guid EventId { get; init; } = Guid.NewGuid();
+    public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+    public required Guid InspectionId { get; init; }
+    public required Guid EquipmentId { get; init; }
+    public required string Reason { get; init; }
+}
+
+public record InspectionEvaluated : IEvent
+{
+    public Guid EventId { get; init; } = Guid.NewGuid();
+    public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+    public required Guid InspectionId { get; init; }
+    public required Guid ProductId { get; init; }
+    public required int PassedCount { get; init; }
+    public required int FailedCount { get; init; }
+}
+
+public record EvaluationResultRecorded : IEvent
+{
+    public Guid EventId { get; init; } = Guid.NewGuid();
+    public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+    public required Guid InspectionId { get; init; }
+    public required bool AllPassed { get; init; }
+}
