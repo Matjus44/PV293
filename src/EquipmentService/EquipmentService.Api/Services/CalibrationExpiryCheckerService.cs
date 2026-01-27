@@ -76,13 +76,26 @@ public class CalibrationExpiryCheckerService : BackgroundService
                 "Equipment {Identifier} ({Id}) has expired calibration (expired at {ExpiredAt})",
                 equipment.Identifier, equipment.Id, equipment.CalibrationValidUntil);
 
-            // update status to Offline
-            equipment.Status = EquipmentStatus.Offline;
+            // update status to Flagged (not Offline per event storming)
+            equipment.Status = EquipmentStatus.Flagged;
             equipment.UpdatedAt = DateTime.UtcNow;
 
             await publishEndpoint.Publish(new CalibrationExpired
             {
                 EquipmentId = equipment.Id
+            }, cancellationToken);
+
+            await publishEndpoint.Publish(new CalibrationInvalidated
+            {
+                EquipmentId = equipment.Id,
+                ExpiredAt = equipment.CalibrationValidUntil!.Value
+            }, cancellationToken);
+
+            await publishEndpoint.Publish(new EquipmentFlagged
+            {
+                EquipmentId = equipment.Id,
+                Reason = "Calibration expired",
+                ConsecutiveFailureCount = equipment.ConsecutiveFailureCount
             }, cancellationToken);
 
             await publishEndpoint.Publish(new EquipmentStatusChanged

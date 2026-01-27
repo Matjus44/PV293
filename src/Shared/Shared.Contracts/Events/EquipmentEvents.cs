@@ -62,6 +62,14 @@ public record CalibrationExpired : IEvent
     public required Guid EquipmentId { get; init; }
 }
 
+public record CalibrationInvalidated : IEvent
+{
+    public Guid EventId { get; init; } = Guid.NewGuid();
+    public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+    public required Guid EquipmentId { get; init; }
+    public required DateTime ExpiredAt { get; init; }
+}
+
 public record EquipmentFlagged : IEvent
 {
     public Guid EventId { get; init; } = Guid.NewGuid();
