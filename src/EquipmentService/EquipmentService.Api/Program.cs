@@ -1,39 +1,124 @@
-using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using MassTransit;
 using EquipmentService.Api.Infrastructure;
+using EquipmentService.Api.Features.Inspections;
+using EquipmentService.Api.Features.Equipment;
+using EquipmentService.Api.Features.Calibration;
+using EquipmentService.Api.Features.Maintenance;
+using EquipmentService.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add DbContext
+// database
 builder.Services.AddDbContext<EquipmentDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Database")));
+{
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("Database"),
+        npgsqlOptions =>
+        {
+            npgsqlOptions.MigrationsHistoryTable("__EFMigrationsHistory", "equipment");
+        });
+});
 
-// Add MassTransit with RabbitMQ
+// MassTransit + RabbitMQ
 builder.Services.AddMassTransit(x =>
 {
-    x.SetKebabCaseEndpointNameFormatter();
-    x.AddConsumers(typeof(Program).Assembly);
+    x.AddConsumer<HandleInspectionCompleted>();
 
     x.UsingRabbitMq((context, cfg) =>
     {
-        var rabbitConfig = builder.Configuration.GetSection("RabbitMQ");
-        cfg.Host(rabbitConfig["Host"], "/", h =>
+        var rabbitMqConfig = builder.Configuration.GetSection("RabbitMQ");
+
+        cfg.Host(rabbitMqConfig["Host"] ?? "localhost", "/", h =>
         {
-            h.Username(rabbitConfig["Username"] ?? "guest");
-            h.Password(rabbitConfig["Password"] ?? "guest");
+            h.Username(rabbitMqConfig["Username"] ?? "guest");
+            h.Password(rabbitMqConfig["Password"] ?? "guest");
+        });
+
+        // configure receive endpoints for consumers
+        cfg.ReceiveEndpoint("equipment-inspection-completed", e =>
+        {
+            e.ConfigureConsumer<HandleInspectionCompleted>(context);
         });
 
         cfg.ConfigureEndpoints(context);
     });
 });
 
-// Add health checks
-builder.Services.AddHealthChecks()
-    .AddNpgSql(builder.Configuration.GetConnectionString("Database")!);
+// background service
+builder.Services.AddHostedService<CalibrationExpiryCheckerService>();
+
+// API
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new()
+    {
+        Title = "Equipment Service API",
+        Version = "v1",
+        Description = "API for managing inspection equipment, calibration, and maintenance"
+    });
+});
+
+// CORS
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
 
 var app = builder.Build();
 
-app.MapHealthChecks("/health");
-app.MapGet("/", () => "Equipment Service is running");
+// database migration
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<EquipmentDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+
+    try
+    {
+        logger.LogInformation("Applying database migrations...");
+        await context.Database.MigrateAsync();
+        logger.LogInformation("Database migrations applied successfully");
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "An error occurred while migrating the database");
+    }
+}
+
+// middleware pipeline
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Equipment Service API v1");
+    });
+}
+
+app.UseCors();
+
+// map endpoints
+
+// equipment endpoints
+app.MapPost("/api/equipment", RegisterEquipment.Endpoint.Handle);
+app.MapGet("/api/equipment", GetAllEquipment.Endpoint.Handle);
+app.MapGet("/api/equipment/flagged", GetFlaggedEquipment.Endpoint.Handle);
+app.MapGet("/api/equipment/{id:guid}", GetEquipment.Endpoint.Handle);
+app.MapPut("/api/equipment/{id:guid}", UpdateEquipment.Endpoint.Handle);
+app.MapDelete("/api/equipment/{id:guid}", DecommissionEquipment.Endpoint.Handle);
+app.MapPost("/api/equipment/{id:guid}/mark-operational", MarkAsOperational.Endpoint.Handle);
+
+// calibration endpoints
+app.MapPost("/api/equipment/{equipmentId:guid}/calibration", RecordCalibration.Endpoint.Handle);
+
+// maintenance endpoints
+app.MapPost("/api/equipment/{equipmentId:guid}/maintenance/start", StartMaintenance.Endpoint.Handle);
+app.MapPost("/api/equipment/{equipmentId:guid}/maintenance/complete", CompleteMaintenance.Endpoint.Handle);
 
 app.Run();
