@@ -15,7 +15,7 @@ public sealed class Handler
                       ?? throw new NotFoundException($"Product '{cmd.ProductId}' not found.");
 
         var parameters = product.Parameters
-            .Select(p => new Response.ParameterItem(
+            .Select(p => new ProductDetailParameterDto(
                 ParameterId: p.Id,
                 Name: p.Name,
                 Unit: p.Unit,
@@ -23,7 +23,7 @@ public sealed class Handler
                 CurrentRuleVersionId: p.CurrentRuleVersionId,
                 Rules: p.RuleVersions
                     .OrderByDescending(v => v.Version)
-                    .Select(v => new Response.RuleItem(
+                    .Select(v => new ProductDetailRuleDto(
                         RuleVersionId: v.Id,
                         Version: v.Version,
                         RuleType: v.RuleType,

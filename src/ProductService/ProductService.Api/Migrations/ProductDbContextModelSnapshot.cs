@@ -26,7 +26,6 @@ namespace ProductService.Api.Migrations
             modelBuilder.Entity("ProductService.Api.Domain.Entities.Product", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("Code")
@@ -62,7 +61,6 @@ namespace ProductService.Api.Migrations
             modelBuilder.Entity("ProductService.Api.Domain.Entities.ProductParameter", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -73,6 +71,9 @@ namespace ProductService.Api.Migrations
 
                     b.Property<int>("DataType")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -91,10 +92,9 @@ namespace ProductService.Api.Migrations
 
                     b.HasIndex("CurrentRuleVersionId");
 
-                    b.HasIndex("ProductId");
+                    b.HasIndex("DeletedAtUtc");
 
-                    b.HasIndex("ProductId", "Name")
-                        .IsUnique();
+                    b.HasIndex("ProductId");
 
                     b.ToTable("parameters", "product");
                 });
@@ -102,7 +102,6 @@ namespace ProductService.Api.Migrations
             modelBuilder.Entity("ProductService.Api.Domain.Entities.QualityRuleVersion", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("AllowedValues")

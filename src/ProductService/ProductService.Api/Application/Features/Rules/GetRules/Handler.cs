@@ -18,7 +18,7 @@ public sealed class Handler
 
         var versions = parameter.RuleVersions
             .OrderByDescending(v => v.Version)
-            .Select(v => new Response.Item(
+            .Select(v => new RuleVersionDto(
                 v.Id,
                 v.Version,
                 v.RuleType,

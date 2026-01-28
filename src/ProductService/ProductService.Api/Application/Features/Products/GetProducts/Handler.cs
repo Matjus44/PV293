@@ -13,7 +13,7 @@ public sealed class Handler
         var products = await _repo.ListAsync(ct);
 
         var items = products
-            .Select(p => new Response.Item(p.Id, p.Name, p.Code, p.Description))
+            .Select(p => new ProductListItemDto(p.Id, p.Name, p.Code, p.Description))
             .ToList();
 
         return new Response(items);

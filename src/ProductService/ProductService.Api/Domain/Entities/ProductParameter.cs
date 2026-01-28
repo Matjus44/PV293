@@ -37,13 +37,31 @@ public class ProductParameter : IEntity
 
     public DateTime CreatedAtUtc { get; private set; }
 
+    public DateTime? DeletedAtUtc { get; private set; }
+
     public Guid? CurrentRuleVersionId { get; private set; }
 
     private readonly List<QualityRuleVersion> _ruleVersions = new();
     public IReadOnlyCollection<QualityRuleVersion> RuleVersions => _ruleVersions.AsReadOnly();
 
+    public void SoftDelete()
+    {
+        if (DeletedAtUtc is not null) return;
+
+        var now = DateTime.UtcNow;
+        DeletedAtUtc = now;
+    }
+
+    private void EnsureNotDeleted()
+    {
+        if (DeletedAtUtc is not null)
+            throw new DomainException("Cannot modify a deleted parameter.");
+    }
+
     public void Update(string name, string unit, DataType dataType)
     {
+        EnsureNotDeleted();
+
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException("Parameter name is required.");
         if (string.IsNullOrWhiteSpace(unit))
@@ -62,6 +80,8 @@ public class ProductParameter : IEntity
         decimal? tolerance,
         string[]? allowedValues)
     {
+        EnsureNotDeleted();
+
         ValidateRule(ruleType, minValue, maxValue, expectedValue, tolerance, allowedValues);
 
         var now = DateTime.UtcNow;
@@ -82,7 +102,7 @@ public class ProductParameter : IEntity
             maxValue: maxValue,
             expectedValue: expectedValue,
             tolerance: tolerance,
-            allowedValues: allowedValues,  // currently unused by validation (no Enum in RuleType)
+            allowedValues: allowedValues, // currently unused by validation (no Enum in RuleType)
             validFromUtc: now
         );
 
@@ -91,10 +111,12 @@ public class ProductParameter : IEntity
 
         return newVersion;
     }
-    
+
     public QualityRuleVersion DeleteRuleVersion(Guid? ruleVersionId = null)
     {
-        // is something to delete ?
+        EnsureNotDeleted();
+
+        // is something to delete?
         if (ruleVersionId is null && CurrentRuleVersionId is null)
             throw new NotFoundException("No quality rule exists for this parameter.");
 
@@ -129,7 +151,6 @@ public class ProductParameter : IEntity
         return target;
     }
 
-
     private static void ValidateRule(
         RuleType ruleType,
         decimal? minValue,
@@ -138,8 +159,6 @@ public class ProductParameter : IEntity
         decimal? tolerance,
         string[]? allowedValues)
     {
-        // Shared RuleType enum: Range, Exact, Minimum, Maximum, Tolerance
-        // AllowedValues not used right now (no Enum rule type in Shared.Contracts.Enums.RuleType)
         _ = allowedValues;
 
         switch (ruleType)

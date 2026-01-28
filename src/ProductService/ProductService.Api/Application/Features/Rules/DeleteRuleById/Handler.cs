@@ -23,8 +23,7 @@ public sealed class Handler
                       ?? throw new NotFoundException($"Product '{cmd.ProductId}' not found.");
 
         var parameter = product.GetParameterOrThrow(cmd.ParameterId);
-
-        // Domain method you added:
+        
         var deleted = parameter.DeleteRuleVersion(cmd.RuleVersionId);
 
         await _uow.SaveChangesAsync(ct);

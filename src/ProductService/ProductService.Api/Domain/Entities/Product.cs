@@ -74,7 +74,7 @@ public class Product : IEntity
 
     public ProductParameter GetParameterOrThrow(Guid parameterId)
     {
-        var p = _parameters.FirstOrDefault(x => x.Id == parameterId);
+        var p = _parameters.FirstOrDefault(x => x.Id == parameterId && x.DeletedAtUtc is null);
         if (p is null) throw new NotFoundException($"Parameter '{parameterId}' was not found.");
         return p;
     }
@@ -109,7 +109,7 @@ public class Product : IEntity
         if (p is null)
             throw new NotFoundException($"Parameter '{parameterId}' was not found.");
 
-        _parameters.Remove(p);
+        p.SoftDelete();
     }
 
 }

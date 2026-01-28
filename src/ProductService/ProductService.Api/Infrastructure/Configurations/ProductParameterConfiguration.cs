@@ -42,6 +42,13 @@ public class ProductParameterConfiguration : IEntityTypeConfiguration<ProductPar
         builder.Property(x => x.CreatedAtUtc)
             .Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
 
+        // soft delete column
+        builder.Property(x => x.DeletedAtUtc);
+
+        // helpful indexes
+        builder.HasIndex(x => x.DeletedAtUtc);
+        builder.HasIndex(x => x.ProductId);
+
         builder.Property(x => x.CurrentRuleVersionId);
 
         // 1 Parameter -> N RuleVersions
@@ -59,9 +66,5 @@ public class ProductParameterConfiguration : IEntityTypeConfiguration<ProductPar
         builder.Navigation(x => x.RuleVersions)
             .HasField("_ruleVersions")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
-
-        // optional uniqueness per product (Name)
-        builder.HasIndex(x => new { x.ProductId, x.Name })
-            .IsUnique();
     }
 }

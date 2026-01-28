@@ -15,7 +15,7 @@ public sealed class Handler
                       ?? throw new NotFoundException($"Product '{cmd.ProductId}' not found.");
 
         var items = product.Parameters
-            .Select(p => new Response.Item(
+            .Select(p => new ParameterDto(
                 p.Id,
                 p.Name,
                 p.Unit,

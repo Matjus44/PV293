@@ -13,11 +13,18 @@ public class ProductDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
+
         modelBuilder.HasDefaultSchema("product");
 
         // apply entity configurations
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ProductDbContext).Assembly);
 
-        base.OnModelCreating(modelBuilder);
+        // global soft-delete filter (Parameters)
+        modelBuilder.Entity<ProductParameter>()
+            .HasQueryFilter(p => p.DeletedAtUtc == null);
+        
+        modelBuilder.Entity<Product>()
+            .HasQueryFilter(p => p.DeletedAtUtc == null);
     }
 }
