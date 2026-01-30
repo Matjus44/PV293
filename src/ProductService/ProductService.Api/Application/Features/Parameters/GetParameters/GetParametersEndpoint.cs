@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using ProductService.Api.Application.Extensions;
 
 namespace ProductService.Api.Application.Features.Parameters.GetParameters;
 
@@ -16,6 +17,6 @@ public sealed class GetParametersEndpoint : ControllerBase
         CancellationToken ct)
     {
         var result = await handler.HandleAsync(new Command(productId), ct);
-        return Ok(result);
+        return result.ToActionResult();
     }
 }

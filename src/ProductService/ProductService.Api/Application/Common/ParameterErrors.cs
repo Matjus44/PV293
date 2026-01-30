@@ -1,3 +1,5 @@
+using ProductService.Api.Domain.Common;
+
 namespace ProductService.Api.Application.Common;
 
 /// <summary>

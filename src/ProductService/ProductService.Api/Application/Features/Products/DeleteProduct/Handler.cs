@@ -1,5 +1,6 @@
 using ProductService.Api.Application.Abstractions;
 using ProductService.Api.Application.Common;
+using ProductService.Api.Domain.Common;
 using Shared.Contracts.Events;
 
 namespace ProductService.Api.Application.Features.Products.DeleteProduct;

@@ -1,5 +1,6 @@
 using ProductService.Api.Application.Abstractions;
 using ProductService.Api.Application.Common;
+using ProductService.Api.Domain.Common;
 using Shared.Contracts.Events;
 
 namespace ProductService.Api.Application.Features.Products.UpdateProduct;
@@ -21,7 +22,8 @@ public sealed class Handler
 
     public async Task<Result<Response>> HandleAsync(Command cmd, CancellationToken ct = default)
     {
-        _logger.LogInformation("Updating product {ProductId}", cmd.ProductId);
+        if (_logger.IsEnabled(LogLevel.Information))
+            _logger.LogInformation("Updating product {ProductId}", cmd.ProductId);
         
         var product = await _repo.GetByIdAsync(cmd.ProductId, includeChildren: false, ct);
         
@@ -37,7 +39,9 @@ public sealed class Handler
             return Result.Failure<Response>(ProductErrors.CodeAlreadyExists(cmd.Code));
         }
 
-        product.Update(cmd.Name, cmd.Code, cmd.Description);
+        var updateResult = product.Update(cmd.Name, cmd.Code, cmd.Description);
+        if (updateResult.IsFailure)
+            return Result.Failure<Response>(updateResult.Error);
 
         await _uow.SaveChangesAsync(ct);
 
@@ -49,8 +53,8 @@ public sealed class Handler
             Description = product.Description
         }, ct);
 
-
-        _logger.LogInformation("Successfully updated product {ProductId}", product.Id);
+        if (_logger.IsEnabled(LogLevel.Information))
+            _logger.LogInformation("Successfully updated product {ProductId}", product.Id);
 
         return Result.Success(new Response(product.Id));
     }

@@ -1,6 +1,7 @@
 using ProductService.Api.Application.Abstractions;
 using ProductService.Api.Application.Common;
 using ProductService.Api.Application.Dtos;
+using ProductService.Api.Domain.Common;
 
 namespace ProductService.Api.Application.Features.Rules.GetCurrentRule;
 

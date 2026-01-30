@@ -1,4 +1,4 @@
-namespace ProductService.Api.Application.Common;
+namespace ProductService.Api.Domain.Common;
 
 /// <summary>
 /// Represents an error with a code and description.
@@ -20,14 +20,6 @@ public sealed record Error(string Code, string Description, ErrorType Type = Err
     public static Error Conflict(string description) => 
         new("Conflict", description, ErrorType.Conflict);
     
-    public static Error Unauthorized(string description = "Unauthorized access.") => 
-        new("Unauthorized", description, ErrorType.Unauthorized);
-    
-    public static Error Forbidden(string description = "Access forbidden.") => 
-        new("Forbidden", description, ErrorType.Forbidden);
-    
-    public static Error Problem(string description) => 
-        new("Problem", description, ErrorType.Failure);
 }
 
 public enum ErrorType

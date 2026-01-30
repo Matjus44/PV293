@@ -1,5 +1,5 @@
 using ProductService.Api.Domain.Abstractions;
-using ProductService.Api.Domain.Exceptions;
+using ProductService.Api.Domain.Common;
 using Shared.Contracts.Enums;
 
 namespace ProductService.Api.Domain.Entities;
@@ -8,14 +8,24 @@ public class Product : IEntity
 {
     private Product() { } // EF
 
-    public Product(string name, string code, string? description = null)
+    private Product(string name, string code, string? description)
     {
-        SetName(name);
-        SetCode(code);
-
         Id = Guid.NewGuid();
+        Name = name.Trim();
+        Code = code.Trim();
         Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
         CreatedAtUtc = DateTime.UtcNow;
+    }
+
+    public static Result<Product> Create(string name, string code, string? description = null)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return Result.Failure<Product>(Error.Validation("Product name is required."));
+        
+        if (string.IsNullOrWhiteSpace(code))
+            return Result.Failure<Product>(Error.Validation("Product code is required."));
+
+        return Result.Success(new Product(name, code, description));
     }
 
     public Guid Id { get; private set; }
@@ -33,12 +43,23 @@ public class Product : IEntity
     private readonly List<ProductParameter> _parameters = new();
     public IReadOnlyCollection<ProductParameter> Parameters => _parameters.AsReadOnly();
 
-    public void Update(string name, string code, string? description)
+    public Result Update(string name, string code, string? description)
     {
-        EnsureNotDeleted();
-        SetName(name);
-        SetCode(code);
+        var deletedCheck = EnsureNotDeleted();
+        if (deletedCheck.IsFailure)
+            return deletedCheck;
+
+        if (string.IsNullOrWhiteSpace(name))
+            return Result.Failure(Error.Validation("Product name is required."));
+        
+        if (string.IsNullOrWhiteSpace(code))
+            return Result.Failure(Error.Validation("Product code is required."));
+
+        Name = name.Trim();
+        Code = code.Trim();
         Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        
+        return Result.Success();
     }
 
     public void SoftDelete()
@@ -47,69 +68,64 @@ public class Product : IEntity
         DeletedAtUtc = DateTime.UtcNow;
     }
 
-    public ProductParameter AddParameter(string name, string unit, DataType dataType)
+    public Result<ProductParameter> AddParameter(string name, string unit, DataType dataType)
     {
-        EnsureNotDeleted();
+        var deletedCheck = EnsureNotDeleted();
+        if (deletedCheck.IsFailure)
+            return Result.Failure<ProductParameter>(deletedCheck.Error);
 
         if (string.IsNullOrWhiteSpace(name))
-            throw new DomainException("Parameter name is required.");
+            return Result.Failure<ProductParameter>(Error.Validation("Parameter name is required."));
+        
         if (string.IsNullOrWhiteSpace(unit))
-            throw new DomainException("Parameter unit is required.");
+            return Result.Failure<ProductParameter>(Error.Validation("Parameter unit is required."));
 
         var trimmedName = name.Trim();
 
         if (_parameters.Any(p => string.Equals(p.Name, trimmedName, StringComparison.OrdinalIgnoreCase)))
-            throw new DomainException($"Parameter '{trimmedName}' already exists for this product.");
+            return Result.Failure<ProductParameter>(Error.Conflict($"Parameter '{trimmedName}' already exists for this product."));
 
-        var parameter = new ProductParameter(
+        var parameterResult = ProductParameter.Create(
             productId: Id,
             name: trimmedName,
             unit: unit.Trim(),
             dataType: dataType
         );
 
-        _parameters.Add(parameter);
-        return parameter;
+        if (parameterResult.IsFailure)
+            return parameterResult;
+
+        _parameters.Add(parameterResult.Value);
+        return parameterResult;
     }
 
-    public ProductParameter GetParameterOrThrow(Guid parameterId)
+    public Result<ProductParameter> GetParameter(Guid parameterId)
     {
         var p = _parameters.FirstOrDefault(x => x.Id == parameterId && x.DeletedAtUtc is null);
-        if (p is null) throw new NotFoundException($"Parameter '{parameterId}' was not found.");
-        return p;
+        if (p is null)
+            return Result.Failure<ProductParameter>(Error.NotFound($"Parameter '{parameterId}' was not found."));
+        return Result.Success(p);
     }
 
-    private void EnsureNotDeleted()
+    private Result EnsureNotDeleted()
     {
         if (DeletedAtUtc is not null)
-            throw new DomainException("Cannot modify a deleted product.");
+            return Result.Failure(Error.Validation("Cannot modify a deleted product."));
+        return Result.Success();
     }
 
-    private void SetName(string name)
+    public Result RemoveParameter(Guid parameterId)
     {
-        if (string.IsNullOrWhiteSpace(name))
-            throw new DomainException("Product name is required.");
-
-        Name = name.Trim();
-    }
-
-    private void SetCode(string code)
-    {
-        if (string.IsNullOrWhiteSpace(code))
-            throw new DomainException("Product code is required.");
-
-        Code = code.Trim();
-    }
-    
-    public void RemoveParameter(Guid parameterId)
-    {
-        EnsureNotDeleted();
+        var deletedCheck = EnsureNotDeleted();
+        if (deletedCheck.IsFailure)
+            return deletedCheck;
 
         var p = _parameters.FirstOrDefault(x => x.Id == parameterId);
         if (p is null)
-            throw new NotFoundException($"Parameter '{parameterId}' was not found.");
+            return Result.Failure(Error.NotFound($"Parameter '{parameterId}' was not found."));
 
         p.SoftDelete();
+        return Result.Success();
     }
 
 }
