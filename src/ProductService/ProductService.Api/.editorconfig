@@ -1,0 +1,7 @@
+root = true
+
+[*.cs]
+# CA1873: Avoid conditional access in logger arguments
+# Disabled because structured logging with simple property access is performant enough
+# and the IsEnabled() checks make code unnecessarily verbose
+dotnet_diagnostic.CA1873.severity = none

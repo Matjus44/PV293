@@ -1,8 +1,5 @@
+using ProductService.Api.Application.Dtos;
+
 namespace ProductService.Api.Application.Features.Products.GetProductById;
 
-public sealed record Response(
-    Guid Id,
-    string Name,
-    string Code,
-    string? Description
-);
+public sealed record Response(ProductDto Product);

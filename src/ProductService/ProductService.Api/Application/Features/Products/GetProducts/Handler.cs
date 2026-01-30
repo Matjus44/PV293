@@ -1,4 +1,5 @@
 using ProductService.Api.Application.Abstractions;
+using ProductService.Api.Application.Dtos;
 
 namespace ProductService.Api.Application.Features.Products.GetProducts;
 
@@ -13,7 +14,7 @@ public sealed class Handler
         var products = await _repo.ListAsync(ct);
 
         var items = products
-            .Select(p => new ProductListItemDto(p.Id, p.Name, p.Code, p.Description))
+            .Select(p => new ProductDto(p.Id, p.Name, p.Code, p.Description))
             .ToList();
 
         return new Response(items);

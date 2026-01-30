@@ -27,6 +27,7 @@ builder.Services.AddMassTransit(x =>
 {
     x.SetKebabCaseEndpointNameFormatter();
 
+
     // x.AddConsumers(typeof(Program).Assembly);
     x.UsingRabbitMq((context, cfg) =>
     {
@@ -60,6 +61,6 @@ app.UseSwaggerUI();
 
 app.MapHealthChecks("/health");
 app.MapControllers();
-app.MapGet("/", () => "Product Service is running");
+app.MapGet("/", () => "Product Service is running").ExcludeFromDescription();
 
 app.Run();

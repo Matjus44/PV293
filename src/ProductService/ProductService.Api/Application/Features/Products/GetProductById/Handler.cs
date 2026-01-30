@@ -1,4 +1,6 @@
 using ProductService.Api.Application.Abstractions;
+using ProductService.Api.Application.Common;
+using ProductService.Api.Application.Dtos;
 
 namespace ProductService.Api.Application.Features.Products.GetProductById;
 
@@ -8,9 +10,20 @@ public sealed class Handler
 
     public Handler(IProductRepository repo) => _repo = repo;
 
-    public async Task<Response?> HandleAsync(Command cmd, CancellationToken ct = default)
+    public async Task<Result<Response>> HandleAsync(Command cmd, CancellationToken ct = default)
     {
         var product = await _repo.GetByIdAsync(cmd.Id, includeChildren: false, ct);
-        return product is null ? null : new Response(product.Id, product.Name, product.Code, product.Description);
+        
+        if (product is null)
+            return Result.Failure<Response>(ProductErrors.NotFound(cmd.Id));
+        
+        return Result.Success(new Response(
+            new ProductDto(
+                Id: product.Id,
+                Name: product.Name,
+                Code: product.Code,
+                Description: product.Description
+            )
+        ));
     }
 }

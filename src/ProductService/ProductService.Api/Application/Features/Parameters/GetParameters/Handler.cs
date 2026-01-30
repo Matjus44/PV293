@@ -1,4 +1,5 @@
 using ProductService.Api.Application.Abstractions;
+using ProductService.Api.Application.Dtos;
 using ProductService.Api.Domain.Exceptions;
 
 namespace ProductService.Api.Application.Features.Parameters.GetParameters;
@@ -16,10 +17,11 @@ public sealed class Handler
 
         var items = product.Parameters
             .Select(p => new ParameterDto(
-                p.Id,
-                p.Name,
-                p.Unit,
-                p.DataType
+                ParameterId: p.Id,
+                ProductId: product.Id,
+                Name: p.Name,
+                Unit: p.Unit,
+                DataType: p.DataType
             ))
             .ToList();
 
