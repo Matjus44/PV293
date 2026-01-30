@@ -3,14 +3,9 @@ using ProductService.Api.Application.Common;
 
 namespace ProductService.Api.Application.Extensions;
 
-/// <summary>
-/// Extension methods for converting Result to IActionResult.
-/// </summary>
+
 public static class ResultExtensions
 {
-    /// <summary>
-    /// Converts a Result to an appropriate IActionResult based on success/failure.
-    /// </summary>
     public static IActionResult ToActionResult(this Result result)
     {
         if (result.IsSuccess)
@@ -20,11 +15,7 @@ public static class ResultExtensions
 
         return ToErrorResult(result.Error);
     }
-
-    /// <summary>
-    /// Converts a Result<T> to an appropriate IActionResult based on success/failure.
-    /// Returns 200 OK with the value on success.
-    /// </summary>
+    
     public static IActionResult ToActionResult<T>(this Result<T> result)
     {
         if (result.IsSuccess)
@@ -34,11 +25,7 @@ public static class ResultExtensions
 
         return ToErrorResult(result.Error);
     }
-
-    /// <summary>
-    /// Converts a Result<T> to an appropriate IActionResult based on success/failure.
-    /// Returns 201 Created with the value on success.
-    /// </summary>
+    
     public static IActionResult ToCreatedResult<T>(this Result<T> result, string? location = null)
     {
         if (result.IsSuccess)
@@ -52,11 +39,7 @@ public static class ResultExtensions
 
         return ToErrorResult(result.Error);
     }
-
-    /// <summary>
-    /// Converts a Result to an appropriate IActionResult for delete operations.
-    /// Returns 204 NoContent on success.
-    /// </summary>
+    
     public static IActionResult ToNoContentResult(this Result result)
     {
         if (result.IsSuccess)
