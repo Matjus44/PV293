@@ -1,3 +1,0 @@
-namespace ProductService.Api.Application.Features.Parameters.GetParameters;
-
-public sealed record Request();

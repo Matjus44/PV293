@@ -1,10 +1,5 @@
-using Shared.Contracts.Enums;
+using ProductService.Api.Application.Dtos;
 
 namespace ProductService.Api.Application.Features.Parameters.GetParameterById;
 
-public sealed record Response(
-    Guid ParameterId,
-    string Name,
-    string Unit,
-    DataType DataType
-);
+public sealed record Response(ParameterDto Product);

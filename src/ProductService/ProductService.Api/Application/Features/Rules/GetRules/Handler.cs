@@ -1,5 +1,6 @@
 using ProductService.Api.Application.Abstractions;
-using ProductService.Api.Domain.Exceptions;
+using ProductService.Api.Application.Common;
+using ProductService.Api.Application.Dtos;
 
 namespace ProductService.Api.Application.Features.Rules.GetRules;
 
@@ -9,16 +10,21 @@ public sealed class Handler
 
     public Handler(IProductRepository repo) => _repo = repo;
 
-    public async Task<Response> HandleAsync(Command cmd, CancellationToken ct = default)
+    public async Task<Result<Response>> HandleAsync(Command cmd, CancellationToken ct = default)
     {
-        var product = await _repo.GetByIdAsync(cmd.ProductId, includeChildren: true, ct)
-                      ?? throw new NotFoundException($"Product '{cmd.ProductId}' not found.");
+        var product = await _repo.GetByIdAsync(cmd.ProductId, includeChildren: true, ct);
+        
+        if (product is null)
+            return Result.Failure<Response>(ProductErrors.NotFound(cmd.ProductId));
 
-        var parameter = product.GetParameterOrThrow(cmd.ParameterId);
+        var parameter = product.Parameters.FirstOrDefault(p => p.Id == cmd.ParameterId && p.DeletedAtUtc is null);
+        
+        if (parameter is null)
+            return Result.Failure<Response>(ParameterErrors.NotFoundInProduct(cmd.ProductId, cmd.ParameterId));
 
         var versions = parameter.RuleVersions
             .OrderByDescending(v => v.Version)
-            .Select(v => new RuleVersionDto(
+            .Select(v => new RuleDto(
                 v.Id,
                 v.Version,
                 v.RuleType,
@@ -32,11 +38,11 @@ public sealed class Handler
             ))
             .ToList();
 
-        return new Response(
+        return Result.Success(new Response(
             product.Id,
             parameter.Id,
             parameter.CurrentRuleVersionId,
             versions
-        );
+        ));
     }
 }

@@ -1,5 +1,6 @@
 using ProductService.Api.Application.Abstractions;
-using ProductService.Api.Domain.Exceptions;
+using ProductService.Api.Application.Common;
+using ProductService.Api.Application.Dtos;
 
 namespace ProductService.Api.Application.Features.Rules.GetCurrentRule;
 
@@ -9,33 +10,39 @@ public sealed class Handler
 
     public Handler(IProductRepository repo) => _repo = repo;
 
-    public async Task<Response> HandleAsync(Command cmd, CancellationToken ct = default)
+    public async Task<Result<Response>> HandleAsync(Command cmd, CancellationToken ct = default)
     {
-        var product = await _repo.GetByIdAsync(cmd.ProductId, includeChildren: true, ct)
-                      ?? throw new NotFoundException($"Product '{cmd.ProductId}' not found.");
+        var product = await _repo.GetByIdAsync(cmd.ProductId, includeChildren: true, ct);
+        
+        if (product is null)
+            return Result.Failure<Response>(ProductErrors.NotFound(cmd.ProductId));
 
-        var parameter = product.GetParameterOrThrow(cmd.ParameterId);
+        var parameter = product.Parameters.FirstOrDefault(p => p.Id == cmd.ParameterId && p.DeletedAtUtc is null);
+        
+        if (parameter is null)
+            return Result.Failure<Response>(ParameterErrors.NotFoundInProduct(cmd.ProductId, cmd.ParameterId));
 
         if (parameter.CurrentRuleVersionId is not Guid currentId)
-            throw new NotFoundException("No current quality rule exists for this parameter.");
+            return Result.Failure<Response>(RuleErrors.NoCurrentRule(cmd.ParameterId));
 
         var rule = parameter.RuleVersions.FirstOrDefault(v => v.Id == currentId);
+        
         if (rule is null)
-            throw new NotFoundException($"Current rule version '{currentId}' was not found.");
+            return Result.Failure<Response>(RuleErrors.CurrentRuleNotFound(currentId));
 
-        return new Response(
-            product.Id,
-            parameter.Id,
-            rule.Id,
-            rule.Version,
-            rule.RuleType,
-            rule.MinValue,
-            rule.MaxValue,
-            rule.ExpectedValue,
-            rule.Tolerance,
-            rule.AllowedValues,
-            rule.ValidFromUtc,
-            rule.ValidToUtc
-        );
+        return Result.Success(new Response(
+            new RuleDto(
+                RuleVersionId: rule.Id,
+                Version: rule.Version,
+                RuleType: rule.RuleType,
+                MinValue: rule.MinValue,
+                MaxValue: rule.MaxValue,
+                ExpectedValue: rule.ExpectedValue,
+                Tolerance: rule.Tolerance,
+                AllowedValues: rule.AllowedValues,
+                ValidFromUtc: rule.ValidFromUtc,
+                ValidToUtc: rule.ValidToUtc
+            )
+        ));
     }
 }

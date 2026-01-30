@@ -1,3 +1,8 @@
 namespace ProductService.Api.Application.Dtos;
 
-public record Product();
+public sealed record ProductDto(
+    Guid Id,
+    string Name,
+    string Code,
+    string? Description
+    );
