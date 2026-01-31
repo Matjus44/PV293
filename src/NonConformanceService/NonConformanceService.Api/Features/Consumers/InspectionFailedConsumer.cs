@@ -4,7 +4,7 @@ using NonConformanceService.Api.Domain.Entities;
 using Shared.Contracts.Events;
 using Shared.Contracts.Enums;
 
-namespace NonConformanceService.Api.Domain.Features.Consumers;
+namespace NonConformanceService.Api.Features.Consumers;
 
 public class InspectionFailedConsumer : IConsumer<InspectionFailed>
 {
@@ -52,3 +52,4 @@ public class InspectionFailedConsumer : IConsumer<InspectionFailed>
         });
     }
 }
+

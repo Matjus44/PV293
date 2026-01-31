@@ -4,7 +4,7 @@ using NonConformanceService.Api.Infrastructure;
 using Shared.Contracts.Events;
 using Shared.Contracts.Enums;
 
-namespace NonConformanceService.Api.Domain.Features.Consumers;
+namespace NonConformanceService.Api.Features.Consumers;
 
 public class InspectionPassedConsumer : IConsumer<InspectionPassed>
 {

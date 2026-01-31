@@ -1,8 +1,9 @@
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using NonConformanceService.Api.Infrastructure;
-using NonConformanceService.Api.Domain.Services;
-using NonConformanceService.Api.Features;
+using NonConformanceService.Api.Application.Abstractions;
+using NonConformanceService.Api.Services;
+using NonConformanceService.Api.Features.Ncr;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -41,8 +42,7 @@ builder.Services.AddMassTransit(x =>
 builder.Services.AddHealthChecks()
     .AddNpgSql(builder.Configuration.GetConnectionString("Database")!);
 
-// Add controllers and application services
-builder.Services.AddControllers();
+// Application services - register application/service implementation
 builder.Services.AddScoped<INcrService, NcrService>();
 
 // CORS
@@ -120,6 +120,7 @@ app.MapPost("/api/ncr/{id:guid}/corrective-action", AddCorrectiveAction.Endpoint
 app.MapGet("/api/ncr/{id:guid}/corrective-action", GetCorrectiveActions.Endpoint.Handle);
 app.MapPut("/api/ncr/{id:guid}/corrective-action/{actionId:guid}/implement", ImplementCorrectiveAction.Endpoint.Handle);
 app.MapPut("/api/ncr/{id:guid}/corrective-action/{actionId:guid}", UpdateCorrectiveAction.Endpoint.Handle);
+app.MapPut("/api/ncr/{id:guid}/corrective-action/{actionId:guid}/start", StartCorrectiveAction.Endpoint.Handle);
 
 app.MapPost("/api/ncr/{id:guid}/request-verification", RequestVerification.Endpoint.Handle);
 app.MapPut("/api/ncr/{id:guid}/close", CloseNcr.Endpoint.Handle);

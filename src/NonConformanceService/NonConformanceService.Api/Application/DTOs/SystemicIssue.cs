@@ -1,6 +1,6 @@
 using Shared.Contracts.Enums;
 
-namespace NonConformanceService.Api.Domain.DTOs;
+namespace NonConformanceService.Api.Application.DTOs;
 
 public class SystemicIssue
 {

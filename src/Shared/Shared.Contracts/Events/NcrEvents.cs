@@ -66,6 +66,16 @@ public record CorrectiveActionDefined : IEvent
     public required string AssignedTo { get; init; }
 }
 
+// Event published when corrective action work is started
+public record CorrectiveActionStarted : IEvent
+{
+    public Guid EventId { get; init; } = Guid.NewGuid();
+    public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+    public required Guid NcrId { get; init; }
+    public required Guid ActionId { get; init; }
+    public required string StartedBy { get; init; }
+}
+
 public record CorrectiveActionImplemented : IEvent
 {
     public Guid EventId { get; init; } = Guid.NewGuid();

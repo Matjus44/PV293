@@ -1,7 +1,7 @@
-using NonConformanceService.Api.Domain.DTOs;
+using NonConformanceService.Api.Application.DTOs;
 using NonConformanceService.Api.Domain.Entities;
 
-namespace NonConformanceService.Api.Domain.Services;
+namespace NonConformanceService.Api.Application.Abstractions;
 
 public interface INcrService
 {
@@ -16,6 +16,7 @@ public interface INcrService
 
     Task<Guid> AddCorrectiveActionAsync(Guid ncrId, string description, Shared.Contracts.Enums.CorrectiveActionType type, string assignedTo, DateTime? dueDate, CancellationToken ct = default);
     Task ImplementCorrectiveActionAsync(Guid ncrId, Guid actionId, CancellationToken ct = default);
+    Task StartCorrectiveActionAsync(Guid ncrId, Guid actionId, string startedBy, CancellationToken ct = default);
     Task<IEnumerable<CorrectiveAction>> GetCorrectiveActionsAsync(Guid ncrId, CancellationToken ct = default);
     Task UpdateCorrectiveActionAsync(Guid ncrId, Guid actionId, string? description, string? assignedTo, DateTime? dueDate, CancellationToken ct = default);
 
