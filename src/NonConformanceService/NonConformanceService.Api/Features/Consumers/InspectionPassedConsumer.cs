@@ -6,6 +6,11 @@ using Shared.Contracts.Enums;
 
 namespace NonConformanceService.Api.Features.Consumers;
 
+/// <summary>
+/// Consumes InspectionPassed events from InspectionService.
+/// Automatically closes NCRs that are awaiting verification when the re-inspection passes.
+/// Uses strict matching: prefers explicit ReInspectionId, falls back to ProductId only when unlinked.
+/// </summary>
 public class InspectionPassedConsumer : IConsumer<InspectionPassed>
 {
     private readonly NcrDbContext _db;
@@ -22,6 +27,7 @@ public class InspectionPassedConsumer : IConsumer<InspectionPassed>
         var msg = context.Message;
 
         // Match strictly: prefer explicit re-inspection id; only match by product when no ReInspectionId is set
+        // This prevents accidentally closing unrelated NCRs for the same product
         var candidates = await _db.NonConformanceReports
             .Where(n => n.Status == NcrStatus.VerificationRequired &&
                    (n.ReInspectionId == msg.InspectionId || (n.ReInspectionId == null && n.ProductId == msg.ProductId)))
@@ -34,7 +40,7 @@ public class InspectionPassedConsumer : IConsumer<InspectionPassed>
         {
             if (ncr.Disposition == null)
             {
-                // can't close without disposition - skip
+                // Can't close without disposition - skip this NCR
                 continue;
             }
 
@@ -56,10 +62,10 @@ public class InspectionPassedConsumer : IConsumer<InspectionPassed>
 
         if (toPublish.Count > 0)
         {
-            // save all changes in one DB call
+            // Batch save: all changes in one DB call for efficiency
             await _db.SaveChangesAsync(context.CancellationToken);
 
-            // publish events after successful save
+            // Publish events after successful save to ensure consistency
             foreach (var ev in toPublish)
             {
                 await _publisher.Publish(ev);

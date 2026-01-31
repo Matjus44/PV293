@@ -9,12 +9,19 @@ using Shared.Contracts.Events;
 
 namespace NonConformanceService.Api.Services;
 
+/// <summary>
+/// Application service implementing NCR lifecycle management.
+/// Handles state transitions, event publishing, and business rule enforcement.
+/// </summary>
 public class NcrService : INcrService
 {
     private readonly NcrDbContext _db;
     private readonly IPublishEndpoint _publisher;
 
-    // recurrence threshold hard-coded for now
+    /// <summary>
+    /// Number of NCRs with the same root cause category within 30 days 
+    /// that triggers a systemic issue alert.
+    /// </summary>
     private const int RecurrenceThreshold = 3;
 
     public NcrService(NcrDbContext db, IPublishEndpoint publisher)
@@ -23,6 +30,9 @@ public class NcrService : INcrService
         _publisher = publisher;
     }
 
+    /// <summary>
+    /// Retrieves all Non-Conformance Reports (NCRs) with their corrective actions.
+    /// </summary>
     public async Task<IEnumerable<NonConformanceReport>> GetAllAsync(CancellationToken ct = default)
     {
         return await _db.NonConformanceReports
@@ -30,6 +40,9 @@ public class NcrService : INcrService
             .ToListAsync(ct);
     }
 
+    /// <summary>
+    /// Retrieves a specific NCR by its ID.
+    /// </summary>
     public async Task<NonConformanceReport?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
         return await _db.NonConformanceReports
@@ -37,6 +50,9 @@ public class NcrService : INcrService
             .FirstOrDefaultAsync(x => x.Id == id, ct);
     }
 
+    /// <summary>
+    /// Retrieves all open NCRs (excluding closed NCRs).
+    /// </summary>
     public async Task<IEnumerable<NonConformanceReport>> GetOpenAsync(CancellationToken ct = default)
     {
         return await _db.NonConformanceReports
@@ -45,6 +61,9 @@ public class NcrService : INcrService
             .ToListAsync(ct);
     }
 
+    /// <summary>
+    /// Assigns an investigator to an NCR and changes its status to UnderInvestigation.
+    /// </summary>
     public async Task AssignAsync(Guid ncrId, string assignedTo, CancellationToken ct = default)
     {
         var ncr = await _db.NonConformanceReports.FindAsync(new object[] { ncrId }, ct);
@@ -62,6 +81,9 @@ public class NcrService : INcrService
         await _publisher.Publish(new NcrAssigned { NcrId = ncrId, AssignedTo = assignedTo }, ct);
     }
 
+    /// <summary>
+    /// Records the root cause of an NCR, its category, and updates the NCR status.
+    /// </summary>
     public async Task RecordRootCauseAsync(Guid ncrId, string rootCause, RootCauseCategory category, CancellationToken ct = default)
     {
         var ncr = await _db.NonConformanceReports.FindAsync(new object[] { ncrId }, ct);
@@ -108,6 +130,9 @@ public class NcrService : INcrService
         }
     }
 
+    /// <summary>
+    /// Decides the disposition of an NCR and updates its status accordingly.
+    /// </summary>
     public async Task DecideDispositionAsync(Guid ncrId, Disposition disposition, CancellationToken ct = default)
     {
         var ncr = await _db.NonConformanceReports.FindAsync(new object[] { ncrId }, ct);
@@ -141,6 +166,9 @@ public class NcrService : INcrService
         }
     }
 
+    /// <summary>
+    /// Approves the disposition of an NCR, setting its status to Approved.
+    /// </summary>
     public async Task ApproveDispositionAsync(Guid ncrId, string approvedBy, CancellationToken ct = default)
     {
         var ncr = await _db.NonConformanceReports.FindAsync(new object[] { ncrId }, ct);
@@ -160,6 +188,9 @@ public class NcrService : INcrService
         await _publisher.Publish(new DispositionApproved { NcrId = ncrId, ApprovedBy = approvedBy }, ct);
     }
 
+    /// <summary>
+    /// Adds a corrective action to an NCR and updates the NCR status to ActionRequired.
+    /// </summary>
     public async Task<Guid> AddCorrectiveActionAsync(Guid ncrId, string description, CorrectiveActionType type, string assignedTo, DateTime? dueDate, CancellationToken ct = default)
     {
         var ncr = await _db.NonConformanceReports.FindAsync(new object[] { ncrId }, ct);
@@ -201,6 +232,10 @@ public class NcrService : INcrService
         return action.Id;
     }
 
+    /// <summary>
+    /// Marks a corrective action as implemented and publishes an event.
+    /// If the NCR disposition is Rework, schedules a re-inspection.
+    /// </summary>
     public async Task ImplementCorrectiveActionAsync(Guid ncrId, Guid actionId, CancellationToken ct = default)
     {
         var action = await _db.CorrectiveActions.FirstOrDefaultAsync(x => x.Id == actionId && x.NcrId == ncrId, ct);
@@ -229,6 +264,9 @@ public class NcrService : INcrService
     }
 
     // New: Start corrective action (transition to InProgress)
+    /// <summary>
+    /// Starts a corrective action, transitioning its status to InProgress.
+    /// </summary>
     public async Task StartCorrectiveActionAsync(Guid ncrId, Guid actionId, string startedBy, CancellationToken ct = default)
     {
         var action = await _db.CorrectiveActions.FirstOrDefaultAsync(x => x.Id == actionId && x.NcrId == ncrId, ct);
@@ -253,6 +291,9 @@ public class NcrService : INcrService
         await _publisher.Publish(new CorrectiveActionStarted { NcrId = ncrId, ActionId = actionId, StartedBy = startedBy });
     }
 
+    /// <summary>
+    /// Requests verification for an NCR, scheduling a re-inspection.
+    /// </summary>
     public async Task RequestVerificationAsync(Guid ncrId, string reason, CancellationToken ct = default)
     {
         var ncr = await _db.NonConformanceReports.FindAsync(new object[] { ncrId }, ct);
@@ -266,6 +307,9 @@ public class NcrService : INcrService
         await _db.SaveChangesAsync(ct);
     }
 
+    /// <summary>
+    /// Closes an NCR, ensuring the disposition matches and any required verifications are complete.
+    /// </summary>
     public async Task CloseAsync(Guid ncrId, Disposition disposition, string closedBy, CancellationToken ct = default)
     {
         var ncr = await _db.NonConformanceReports.FindAsync(new object[] { ncrId }, ct);
@@ -293,6 +337,9 @@ public class NcrService : INcrService
         await _publisher.Publish(new NcrClosed { NcrId = ncrId, Disposition = disposition, ResolutionTime = resolutionTime, ClosedBy = closedBy }, ct);
     }
 
+    /// <summary>
+    /// Creates a new NCR for a given inspection and product, initializing its status to Open.
+    /// </summary>
     public async Task<Guid> CreateAsync(Guid inspectionId, Guid productId, string? notes = null, CancellationToken ct = default)
     {
         var ncr = new NonConformanceReport
@@ -314,6 +361,9 @@ public class NcrService : INcrService
         return ncr.Id;
     }
 
+    /// <summary>
+    /// Retrieves systemic issues detected from NCRs based on recurrence of root cause categories.
+    /// </summary>
     public async Task<IEnumerable<SystemicIssue>> GetSystemicIssuesAsync(CancellationToken ct = default)
     {
         var since = DateTime.UtcNow.AddDays(-30);
@@ -331,15 +381,17 @@ public class NcrService : INcrService
             .Where(x => x.Count >= RecurrenceThreshold)
             .ToListAsync(ct);
 
-        return groups.Select(g => new SystemicIssue
-        {
-            RootCauseCategory = g.Category,
-            NcrIds = g.NcrIds,
-            AffectedProductIds = g.ProductIds,
-            OccurrenceCount = g.Count
-        }).ToList();
+        return groups.Select(g => new SystemicIssue(
+            g.Category,
+            g.ProductIds,
+            g.NcrIds,
+            g.Count
+        )).ToList();
     }
 
+    /// <summary>
+    /// Retrieves all corrective actions associated with an NCR.
+    /// </summary>
     public async Task<IEnumerable<CorrectiveAction>> GetCorrectiveActionsAsync(Guid ncrId, CancellationToken ct = default)
     {
         return await _db.CorrectiveActions
@@ -347,6 +399,9 @@ public class NcrService : INcrService
             .ToListAsync(ct);
     }
 
+    /// <summary>
+    /// Updates the details of a corrective action.
+    /// </summary>
     public async Task UpdateCorrectiveActionAsync(Guid ncrId, Guid actionId, string? description, string? assignedTo, DateTime? dueDate, CancellationToken ct = default)
     {
         var action = await _db.CorrectiveActions.FirstOrDefaultAsync(x => x.Id == actionId && x.NcrId == ncrId, ct);

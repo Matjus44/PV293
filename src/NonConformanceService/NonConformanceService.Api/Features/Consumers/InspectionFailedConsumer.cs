@@ -6,6 +6,11 @@ using Shared.Contracts.Enums;
 
 namespace NonConformanceService.Api.Features.Consumers;
 
+/// <summary>
+/// Consumes InspectionFailed events from InspectionService.
+/// Automatically creates an NCR when an inspection fails, with a suggested disposition
+/// based on the number of failed measurements.
+/// </summary>
 public class InspectionFailedConsumer : IConsumer<InspectionFailed>
 {
     private readonly NcrDbContext _db;
@@ -19,13 +24,13 @@ public class InspectionFailedConsumer : IConsumer<InspectionFailed>
     {
         var message = context.Message;
 
-        // simple heuristic for auto-suggestion
+        // Simple heuristic for auto-suggesting disposition based on severity
         string SuggestDisposition(FailedMeasurement[] failed)
         {
             if (failed.Length == 0) return Disposition.Rework.ToString();
-            if (failed.Length >= 3) return Disposition.Scrap.ToString();
-            if (failed.Length == 2) return Disposition.Rework.ToString();
-            return Disposition.UseAsIs.ToString();
+            if (failed.Length >= 3) return Disposition.Scrap.ToString();    // Many failures = likely scrap
+            if (failed.Length == 2) return Disposition.Rework.ToString();   // Moderate = rework
+            return Disposition.UseAsIs.ToString();                           // Minor = may be usable
         }
 
         var suggestion = SuggestDisposition(message.FailedMeasurements);
@@ -52,4 +57,3 @@ public class InspectionFailedConsumer : IConsumer<InspectionFailed>
         });
     }
 }
-

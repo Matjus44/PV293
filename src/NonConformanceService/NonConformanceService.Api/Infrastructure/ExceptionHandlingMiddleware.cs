@@ -1,9 +1,12 @@
 using System.Net;
 using System.Text.Json;
-using Microsoft.AspNetCore.Http;
 
 namespace NonConformanceService.Api.Infrastructure;
 
+/// <summary>
+/// Global exception handling middleware that converts exceptions to Problem Details responses.
+/// Maps domain exceptions (KeyNotFoundException, InvalidOperationException) to appropriate HTTP status codes.
+/// </summary>
 public class ExceptionHandlingMiddleware
 {
     private readonly RequestDelegate _next;
@@ -30,6 +33,7 @@ public class ExceptionHandlingMiddleware
 
     private static Task HandleExceptionAsync(HttpContext context, Exception exception)
     {
+        // Default to 500 Internal Server Error
         var problem = new
         {
             type = "about:blank",
@@ -38,6 +42,7 @@ public class ExceptionHandlingMiddleware
             detail = exception.Message
         };
 
+        // Map domain exceptions to appropriate HTTP status codes
         if (exception is KeyNotFoundException)
         {
             problem = new { type = "about:blank", title = "Not Found", status = 404, detail = exception.Message };
@@ -53,9 +58,9 @@ public class ExceptionHandlingMiddleware
             context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
         }
 
+        // Return RFC 7807 Problem Details response
         context.Response.ContentType = "application/problem+json";
         var json = JsonSerializer.Serialize(problem);
         return context.Response.WriteAsync(json);
     }
 }
-

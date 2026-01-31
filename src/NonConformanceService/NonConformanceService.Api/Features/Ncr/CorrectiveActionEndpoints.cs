@@ -3,10 +3,16 @@ using Shared.Contracts.Enums;
 
 namespace NonConformanceService.Api.Features.Ncr;
 
+/// <summary>Request to add a corrective action to an NCR.</summary>
 public record CorrectiveActionRequest(string Description, CorrectiveActionType Type, string AssignedTo, DateTime? DueDate);
+
+/// <summary>Request to update a corrective action.</summary>
 public record UpdateCorrectiveActionRequest(string? Description, string? AssignedTo, DateTime? DueDate);
+
+/// <summary>Request to start work on a corrective action.</summary>
 public record StartCorrectiveActionRequest(string StartedBy);
 
+/// <summary>Endpoint for adding a corrective action to an NCR.</summary>
 public static class AddCorrectiveAction
 {
     public static class Endpoint
@@ -19,6 +25,7 @@ public static class AddCorrectiveAction
     }
 }
 
+/// <summary>Endpoint for retrieving all corrective actions for an NCR.</summary>
 public static class GetCorrectiveActions
 {
     public static class Endpoint
@@ -27,6 +34,7 @@ public static class GetCorrectiveActions
     }
 }
 
+/// <summary>Endpoint for marking a corrective action as implemented.</summary>
 public static class ImplementCorrectiveAction
 {
     public static class Endpoint
@@ -39,6 +47,7 @@ public static class ImplementCorrectiveAction
     }
 }
 
+/// <summary>Endpoint for updating a corrective action's details.</summary>
 public static class UpdateCorrectiveAction
 {
     public static class Endpoint
@@ -51,6 +60,7 @@ public static class UpdateCorrectiveAction
     }
 }
 
+/// <summary>Endpoint for starting work on a corrective action.</summary>
 public static class StartCorrectiveAction
 {
     public static class Endpoint

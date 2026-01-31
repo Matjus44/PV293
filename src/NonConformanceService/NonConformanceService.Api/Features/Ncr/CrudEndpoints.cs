@@ -1,11 +1,11 @@
 using NonConformanceService.Api.Application.Abstractions;
-using Microsoft.AspNetCore.Http;
-using Shared.Contracts.Enums;
 
 namespace NonConformanceService.Api.Features.Ncr;
 
+/// <summary>Request to create a new NCR.</summary>
 public record CreateNcrRequest(Guid InspectionId, Guid ProductId, string? Notes);
 
+/// <summary>Endpoint for creating a new NCR.</summary>
 public static class CreateNcr
 {
     public static class Endpoint
@@ -18,6 +18,7 @@ public static class CreateNcr
     }
 }
 
+/// <summary>Endpoint for retrieving all NCRs.</summary>
 public static class GetNcrs
 {
     public static class Endpoint
@@ -26,6 +27,7 @@ public static class GetNcrs
     }
 }
 
+/// <summary>Endpoint for retrieving all open NCRs.</summary>
 public static class GetOpenNcrs
 {
     public static class Endpoint
@@ -34,6 +36,7 @@ public static class GetOpenNcrs
     }
 }
 
+/// <summary>Endpoint for retrieving a specific NCR by ID.</summary>
 public static class GetNcrById
 {
     public static class Endpoint

@@ -1,29 +1,36 @@
 using Microsoft.EntityFrameworkCore;
-using Shared.Contracts.Enums;
 using NonConformanceService.Api.Domain.Entities;
 
 namespace NonConformanceService.Api.Infrastructure;
 
+/// <summary>
+/// Entity Framework DbContext for the Non-Conformance Service.
+/// Uses the 'ncr' schema to isolate NCR tables in the shared database.
+/// </summary>
 public class NcrDbContext : DbContext
 {
     public NcrDbContext(DbContextOptions<NcrDbContext> options) : base(options)
     {
     }
 
-    // Added DbSets for NCR entities
+    /// <summary>Non-Conformance Reports table.</summary>
     public DbSet<NonConformanceReport> NonConformanceReports { get; set; } = null!;
+    
+    /// <summary>Corrective Actions table.</summary>
     public DbSet<CorrectiveAction> CorrectiveActions { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Use dedicated schema for NCR service (per ADR-0003)
         modelBuilder.HasDefaultSchema("ncr");
 
-        // Map NonConformanceReport
+        // Configure NonConformanceReport entity
         modelBuilder.Entity<NonConformanceReport>(b =>
         {
             b.ToTable("non_conformance_reports");
             b.HasKey(x => x.Id);
 
+            // Map properties to snake_case column names
             b.Property(x => x.Id).IsRequired().HasColumnName("id");
             b.Property(x => x.InspectionId).IsRequired().HasColumnName("inspection_id");
             b.Property(x => x.ProductId).IsRequired().HasColumnName("product_id");
@@ -41,23 +48,26 @@ public class NcrDbContext : DbContext
             b.Property(x => x.ClosedBy).HasColumnName("closed_by");
             b.Property(x => x.Notes).HasColumnName("notes");
 
+            // Configure relationship with CorrectiveActions
             b.HasMany(x => x.CorrectiveActions)
                 .WithOne(x => x.Ncr)
                 .HasForeignKey(x => x.NcrId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // Indexes for common query patterns
             b.HasIndex(x => x.Status).HasDatabaseName("idx_ncr_status");
             b.HasIndex(x => x.InspectionId).HasDatabaseName("idx_ncr_inspection");
             b.HasIndex(x => x.ProductId).HasDatabaseName("idx_ncr_product");
             b.HasIndex(x => x.RootCauseCategory).HasDatabaseName("idx_ncr_root_cause_category");
         });
 
-        // Map CorrectiveAction
+        // Configure CorrectiveAction entity
         modelBuilder.Entity<CorrectiveAction>(b =>
         {
             b.ToTable("corrective_actions");
             b.HasKey(x => x.Id);
 
+            // Map properties to snake_case column names
             b.Property(x => x.Id).IsRequired().HasColumnName("id");
             b.Property(x => x.NcrId).IsRequired().HasColumnName("ncr_id");
             b.Property(x => x.Description).IsRequired().HasColumnName("description");
@@ -70,6 +80,7 @@ public class NcrDbContext : DbContext
             b.Property(x => x.CreatedAt).IsRequired().HasColumnName("created_at");
             b.Property(x => x.UpdatedAt).IsRequired().HasColumnName("updated_at");
 
+            // Index for efficient lookup by NCR
             b.HasIndex(x => x.NcrId).HasDatabaseName("idx_corrective_actions_ncr");
         });
 
