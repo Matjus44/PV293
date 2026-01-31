@@ -1,13 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using MassTransit;
 using EquipmentService.Api.Infrastructure;
-using EquipmentService.Api.Features.Inspections;
 using EquipmentService.Api.Features.Equipment;
 using EquipmentService.Api.Features.Calibration;
 using EquipmentService.Api.Features.Maintenance;
 using EquipmentService.Api.Services;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
 
 // database
 builder.Services.AddDbContext<EquipmentDbContext>(options =>
@@ -23,7 +27,8 @@ builder.Services.AddDbContext<EquipmentDbContext>(options =>
 // MassTransit + RabbitMQ
 builder.Services.AddMassTransit(x =>
 {
-    x.AddConsumer<HandleInspectionCompleted>();
+    // auto-discover all consumers in the assembly
+    x.AddConsumers(typeof(Program).Assembly);
 
     x.UsingRabbitMq((context, cfg) =>
     {
@@ -35,15 +40,13 @@ builder.Services.AddMassTransit(x =>
             h.Password(rabbitMqConfig["Password"] ?? "guest");
         });
 
-        // configure receive endpoints for consumers
-        cfg.ReceiveEndpoint("equipment-inspection-completed", e =>
-        {
-            e.ConfigureConsumer<HandleInspectionCompleted>(context);
-        });
-
         cfg.ConfigureEndpoints(context);
     });
 });
+
+// health checks
+builder.Services.AddHealthChecks()
+    .AddNpgSql(builder.Configuration.GetConnectionString("Database")!);
 
 // background service
 builder.Services.AddHostedService<CalibrationExpiryCheckerService>();
@@ -58,6 +61,8 @@ builder.Services.AddSwaggerGen(c =>
         Version = "v1",
         Description = "API for managing inspection equipment, calibration, and maintenance"
     });
+    
+    c.CustomSchemaIds(type => type.FullName?.Replace("+", "."));
 });
 
 // CORS
@@ -102,6 +107,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors();
+
+// health check endpoint
+app.MapHealthChecks("/health");
 
 // map endpoints
 
