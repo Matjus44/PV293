@@ -19,8 +19,7 @@ public class CalibrationExpiryCheckerService : BackgroundService
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
-        
-        // default to checking every hour, configurable via settings
+
         var intervalMinutes = configuration.GetValue<int>("CalibrationExpiryCheckIntervalMinutes", 60);
         _checkInterval = TimeSpan.FromMinutes(intervalMinutes);
     }
@@ -44,6 +43,8 @@ public class CalibrationExpiryCheckerService : BackgroundService
 
             await Task.Delay(_checkInterval, stoppingToken);
         }
+
+        _logger.LogInformation("Calibration Expiry Checker Service stopped");
     }
 
     private async Task CheckForExpiredCalibrationsAsync(CancellationToken cancellationToken)
@@ -54,12 +55,12 @@ public class CalibrationExpiryCheckerService : BackgroundService
 
         var now = DateTime.UtcNow;
 
-        // find equipment with expired calibrations that are still marked as operational
+        // find operational equipment with expired calibrations
         var expiredEquipment = await context.Equipment
-            .Where(e => !e.IsDecommissioned
-                        && e.Status == EquipmentStatus.Operational
-                        && e.CalibrationValidUntil.HasValue
-                        && e.CalibrationValidUntil.Value <= now)
+            .Where(e => !e.IsDecommissioned)
+            .Where(e => e.Status == EquipmentStatus.Operational)
+            .Where(e => e.CalibrationValidUntil != null)
+            .Where(e => e.CalibrationValidUntil <= now)
             .ToListAsync(cancellationToken);
 
         if (expiredEquipment.Count == 0)
@@ -68,45 +69,20 @@ public class CalibrationExpiryCheckerService : BackgroundService
             return;
         }
 
-        _logger.LogWarning("Found {Count} equipment with expired calibrations", expiredEquipment.Count);
+        _logger.LogInformation(
+            "Found {Count} equipment with expired calibrations",
+            expiredEquipment.Count);
 
         foreach (var equipment in expiredEquipment)
         {
             _logger.LogWarning(
-                "Equipment {Identifier} ({Id}) has expired calibration (expired at {ExpiredAt})",
-                equipment.Identifier, equipment.Id, equipment.CalibrationValidUntil);
-
-            // update status to Flagged (not Offline per event storming)
-            equipment.Status = EquipmentStatus.Flagged;
-            equipment.UpdatedAt = DateTime.UtcNow;
+                "Equipment {Identifier} calibration expired at {ExpiredAt}",
+                equipment.Identifier, equipment.CalibrationValidUntil);
 
             await publishEndpoint.Publish(new CalibrationExpired
             {
                 EquipmentId = equipment.Id
-            }, cancellationToken);
-
-            await publishEndpoint.Publish(new CalibrationInvalidated
-            {
-                EquipmentId = equipment.Id,
-                ExpiredAt = equipment.CalibrationValidUntil!.Value
-            }, cancellationToken);
-
-            await publishEndpoint.Publish(new EquipmentFlagged
-            {
-                EquipmentId = equipment.Id,
-                Reason = "Calibration expired",
-                ConsecutiveFailureCount = equipment.ConsecutiveFailureCount
-            }, cancellationToken);
-
-            await publishEndpoint.Publish(new EquipmentStatusChanged
-            {
-                EquipmentId = equipment.Id,
-                Identifier = equipment.Identifier,
-                Status = equipment.Status,
-                CalibrationValidUntil = equipment.CalibrationValidUntil
-            }, cancellationToken);
+            });
         }
-
-        await context.SaveChangesAsync(cancellationToken);
     }
 }

@@ -67,13 +67,6 @@ public class HandleInspectionCompleted : IConsumer<InspectionCompleted>
                 ConsecutiveFailureCount = equipment.ConsecutiveFailureCount
             });
 
-            await _publishEndpoint.Publish(new EquipmentStatusChanged
-            {
-                EquipmentId = equipment.Id,
-                Identifier = equipment.Identifier,
-                Status = equipment.Status,
-                CalibrationValidUntil = equipment.CalibrationValidUntil
-            });
         }
 
         await _context.SaveChangesAsync();

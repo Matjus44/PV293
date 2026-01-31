@@ -1,13 +1,19 @@
 using Microsoft.EntityFrameworkCore;
 using MassTransit;
 using EquipmentService.Api.Infrastructure;
-using EquipmentService.Api.Features.Inspections;
 using EquipmentService.Api.Features.Equipment;
 using EquipmentService.Api.Features.Calibration;
 using EquipmentService.Api.Features.Maintenance;
 using EquipmentService.Api.Services;
+using System.Text.Json.Serialization;
+using EquipmentService.Api.Features.Inspection;
+using EquipmentService.Api.Features.Policies;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
 
 // database
 builder.Services.AddDbContext<EquipmentDbContext>(options =>
@@ -23,7 +29,8 @@ builder.Services.AddDbContext<EquipmentDbContext>(options =>
 // MassTransit + RabbitMQ
 builder.Services.AddMassTransit(x =>
 {
-    x.AddConsumer<HandleInspectionCompleted>();
+    // auto-discover all consumers in the assembly
+    x.AddConsumers(typeof(Program).Assembly);
 
     x.UsingRabbitMq((context, cfg) =>
     {
@@ -34,16 +41,32 @@ builder.Services.AddMassTransit(x =>
             h.Username(rabbitMqConfig["Username"] ?? "guest");
             h.Password(rabbitMqConfig["Password"] ?? "guest");
         });
-
-        // configure receive endpoints for consumers
-        cfg.ReceiveEndpoint("equipment-inspection-completed", e =>
+        
+        // configure endpoint for EquipmentAvailabilityPolicy
+        cfg.ReceiveEndpoint("equipment-availability-policy", e =>
         {
-            e.ConfigureConsumer<HandleInspectionCompleted>(context);
+            e.ConfigureConsumer<EquipmentAvailabilityPolicy>(context);
+        });
+        
+        // configure endpoint for ResolutionPolicy
+        cfg.ReceiveEndpoint("equipment-resolution-policy", e =>
+        {
+            e.ConfigureConsumer<ResolutionPolicy>(context);
+        });
+        
+        // configure endpoint for CalibrationExpiryPolicy
+        cfg.ReceiveEndpoint("equipment-calibration-expiry-policy", e =>
+        {
+            e.ConfigureConsumer<CalibrationExpiryPolicy>(context);
         });
 
         cfg.ConfigureEndpoints(context);
     });
 });
+
+// health checks
+builder.Services.AddHealthChecks()
+    .AddNpgSql(builder.Configuration.GetConnectionString("Database")!);
 
 // background service
 builder.Services.AddHostedService<CalibrationExpiryCheckerService>();
@@ -58,6 +81,8 @@ builder.Services.AddSwaggerGen(c =>
         Version = "v1",
         Description = "API for managing inspection equipment, calibration, and maintenance"
     });
+    
+    c.CustomSchemaIds(type => type.FullName?.Replace("+", "."));
 });
 
 // CORS
@@ -103,7 +128,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors();
 
-// map endpoints
+// health check endpoint
+app.MapHealthChecks("/health");
 
 // equipment endpoints
 app.MapPost("/api/equipment", RegisterEquipment.Endpoint.Handle);
@@ -113,12 +139,17 @@ app.MapGet("/api/equipment/{id:guid}", GetEquipment.Endpoint.Handle);
 app.MapPut("/api/equipment/{id:guid}", UpdateEquipment.Endpoint.Handle);
 app.MapDelete("/api/equipment/{id:guid}", DecommissionEquipment.Endpoint.Handle);
 app.MapPost("/api/equipment/{id:guid}/mark-operational", MarkAsOperational.Endpoint.Handle);
+app.MapPost("/api/equipment/{id:guid}/flag", FlagEquipment.Endpoint.Handle);
 
 // calibration endpoints
 app.MapPost("/api/equipment/{equipmentId:guid}/calibration", RecordCalibration.Endpoint.Handle);
+app.MapPost("/api/equipment/{equipmentId:guid}/calibration/invalidate", InvalidateCalibration.Endpoint.Handle);
 
 // maintenance endpoints
 app.MapPost("/api/equipment/{equipmentId:guid}/maintenance/start", StartMaintenance.Endpoint.Handle);
 app.MapPost("/api/equipment/{equipmentId:guid}/maintenance/complete", CompleteMaintenance.Endpoint.Handle);
+
+// inspection endpoints
+app.MapPost("/api/equipment/{equipmentId:guid}/inspect", DoPreliminaryInspection.Endpoint.Handle);
 
 app.Run();
