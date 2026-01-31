@@ -1,5 +1,6 @@
 using ProductService.Api.Application.Abstractions;
 using ProductService.Api.Application.Common;
+using ProductService.Api.Domain.Common;
 using ProductService.Api.Domain.Entities;
 using Shared.Contracts.Events;
 
@@ -22,7 +23,8 @@ public sealed class Handler
 
     public async Task<Result<Response>> HandleAsync(Command cmd, CancellationToken ct = default)
     {
-        _logger.LogInformation("Creating product with code {Code}", cmd.Code);
+        if (_logger.IsEnabled(LogLevel.Information))
+            _logger.LogInformation("Creating product with code {Code}", cmd.Code);
         
         if (await _repo.CodeExistsAsync(cmd.Code, excludeProductId: null, ct))
         {
@@ -30,7 +32,11 @@ public sealed class Handler
             return Result.Failure<Response>(ProductErrors.CodeAlreadyExists(cmd.Code));
         }
 
-        var product = new Product(cmd.Name, cmd.Code, cmd.Description);
+        var productResult = Product.Create(cmd.Name, cmd.Code, cmd.Description);
+        if (productResult.IsFailure)
+            return Result.Failure<Response>(productResult.Error);
+
+        var product = productResult.Value;
 
         _repo.Add(product);
         await _uow.SaveChangesAsync(ct);
@@ -43,8 +49,8 @@ public sealed class Handler
             Description = product.Description
         }, ct);
 
-
-        _logger.LogInformation("Successfully created product {ProductId} with code {Code}", product.Id, product.Code);
+        if (_logger.IsEnabled(LogLevel.Information))
+            _logger.LogInformation("Successfully created product {ProductId} with code {Code}", product.Id, product.Code);
 
         return Result.Success(new Response(product.Id));
     }

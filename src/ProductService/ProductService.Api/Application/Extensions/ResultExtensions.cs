@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using ProductService.Api.Application.Common;
+using ProductService.Api.Domain.Common;
 
 namespace ProductService.Api.Application.Extensions;
 

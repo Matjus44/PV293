@@ -1,5 +1,5 @@
 using ProductService.Api.Domain.Abstractions;
-using ProductService.Api.Domain.Exceptions;
+using ProductService.Api.Domain.Common;
 using Shared.Contracts.Enums;
 
 namespace ProductService.Api.Domain.Entities;
@@ -8,21 +8,26 @@ public class ProductParameter : IEntity
 {
     private ProductParameter() { } // EF
 
-    internal ProductParameter(Guid productId, string name, string unit, DataType dataType)
+    private ProductParameter(Guid productId, string name, string unit, DataType dataType)
     {
-        if (productId == Guid.Empty)
-            throw new DomainException("ProductId is required.");
-        if (string.IsNullOrWhiteSpace(name))
-            throw new DomainException("Parameter name is required.");
-        if (string.IsNullOrWhiteSpace(unit))
-            throw new DomainException("Parameter unit is required.");
-
         Id = Guid.NewGuid();
         ProductId = productId;
         Name = name.Trim();
         Unit = unit.Trim();
         DataType = dataType;
         CreatedAtUtc = DateTime.UtcNow;
+    }
+
+    public static Result<ProductParameter> Create(Guid productId, string name, string unit, DataType dataType)
+    {
+        if (productId == Guid.Empty)
+            return Result.Failure<ProductParameter>(Error.Validation("ProductId is required."));
+        if (string.IsNullOrWhiteSpace(name))
+            return Result.Failure<ProductParameter>(Error.Validation("Parameter name is required."));
+        if (string.IsNullOrWhiteSpace(unit))
+            return Result.Failure<ProductParameter>(Error.Validation("Parameter unit is required."));
+
+        return Result.Success(new ProductParameter(productId, name, unit, dataType));
     }
 
     public Guid Id { get; private set; }
@@ -52,27 +57,32 @@ public class ProductParameter : IEntity
         DeletedAtUtc = now;
     }
 
-    private void EnsureNotDeleted()
+    private Result EnsureNotDeleted()
     {
         if (DeletedAtUtc is not null)
-            throw new DomainException("Cannot modify a deleted parameter.");
+            return Result.Failure(Error.Validation("Cannot modify a deleted parameter."));
+        return Result.Success();
     }
 
-    public void Update(string name, string unit, DataType dataType)
+    public Result Update(string name, string unit, DataType dataType)
     {
-        EnsureNotDeleted();
+        var deletedCheck = EnsureNotDeleted();
+        if (deletedCheck.IsFailure)
+            return deletedCheck;
 
         if (string.IsNullOrWhiteSpace(name))
-            throw new DomainException("Parameter name is required.");
+            return Result.Failure(Error.Validation("Parameter name is required."));
         if (string.IsNullOrWhiteSpace(unit))
-            throw new DomainException("Parameter unit is required.");
+            return Result.Failure(Error.Validation("Parameter unit is required."));
 
         Name = name.Trim();
         Unit = unit.Trim();
         DataType = dataType;
+        
+        return Result.Success();
     }
 
-    public QualityRuleVersion CreateOrUpdateRule(
+    public Result<QualityRuleVersion> CreateOrUpdateRule(
         RuleType ruleType,
         decimal? minValue,
         decimal? maxValue,
@@ -80,9 +90,13 @@ public class ProductParameter : IEntity
         decimal? tolerance,
         string[]? allowedValues)
     {
-        EnsureNotDeleted();
+        var deletedCheck = EnsureNotDeleted();
+        if (deletedCheck.IsFailure)
+            return Result.Failure<QualityRuleVersion>(deletedCheck.Error);
 
-        ValidateRule(ruleType, minValue, maxValue, expectedValue, tolerance, allowedValues);
+        var validationResult = ValidateRule(ruleType, minValue, maxValue, expectedValue, tolerance, allowedValues);
+        if (validationResult.IsFailure)
+            return Result.Failure<QualityRuleVersion>(validationResult.Error);
 
         var now = DateTime.UtcNow;
 
@@ -109,23 +123,25 @@ public class ProductParameter : IEntity
         _ruleVersions.Add(newVersion);
         CurrentRuleVersionId = newVersion.Id;
 
-        return newVersion;
+        return Result.Success(newVersion);
     }
 
-    public QualityRuleVersion DeleteRuleVersion(Guid? ruleVersionId = null)
+    public Result<QualityRuleVersion> DeleteRuleVersion(Guid? ruleVersionId = null)
     {
-        EnsureNotDeleted();
+        var deletedCheck = EnsureNotDeleted();
+        if (deletedCheck.IsFailure)
+            return Result.Failure<QualityRuleVersion>(deletedCheck.Error);
 
         // is something to delete?
         if (ruleVersionId is null && CurrentRuleVersionId is null)
-            throw new NotFoundException("No quality rule exists for this parameter.");
+            return Result.Failure<QualityRuleVersion>(Error.NotFound("No quality rule exists for this parameter."));
 
         // choose target version
         var targetId = ruleVersionId ?? CurrentRuleVersionId!.Value;
 
         var target = _ruleVersions.FirstOrDefault(v => v.Id == targetId);
         if (target is null)
-            throw new NotFoundException($"Rule version '{targetId}' was not found.");
+            return Result.Failure<QualityRuleVersion>(Error.NotFound($"Rule version '{targetId}' was not found."));
 
         var now = DateTime.UtcNow;
 
@@ -148,10 +164,10 @@ public class ProductParameter : IEntity
             CurrentRuleVersionId = nextCurrent?.Id;
         }
 
-        return target;
+        return Result.Success(target);
     }
 
-    private static void ValidateRule(
+    private static Result ValidateRule(
         RuleType ruleType,
         decimal? minValue,
         decimal? maxValue,
@@ -165,35 +181,37 @@ public class ProductParameter : IEntity
         {
             case RuleType.Range:
                 if (minValue is null || maxValue is null)
-                    throw new DomainException("Range rule requires MinValue and MaxValue.");
+                    return Result.Failure(Error.Validation("Range rule requires MinValue and MaxValue."));
                 if (minValue > maxValue)
-                    throw new DomainException("MinValue cannot be greater than MaxValue.");
+                    return Result.Failure(Error.Validation("MinValue cannot be greater than MaxValue."));
                 break;
 
             case RuleType.Exact:
                 if (expectedValue is null)
-                    throw new DomainException("Exact rule requires ExpectedValue.");
+                    return Result.Failure(Error.Validation("Exact rule requires ExpectedValue."));
                 break;
 
             case RuleType.Minimum:
                 if (minValue is null)
-                    throw new DomainException("Minimum rule requires MinValue.");
+                    return Result.Failure(Error.Validation("Minimum rule requires MinValue."));
                 break;
 
             case RuleType.Maximum:
                 if (maxValue is null)
-                    throw new DomainException("Maximum rule requires MaxValue.");
+                    return Result.Failure(Error.Validation("Maximum rule requires MaxValue."));
                 break;
 
             case RuleType.Tolerance:
                 if (expectedValue is null || tolerance is null)
-                    throw new DomainException("Tolerance rule requires ExpectedValue and Tolerance.");
+                    return Result.Failure(Error.Validation("Tolerance rule requires ExpectedValue and Tolerance."));
                 if (tolerance < 0)
-                    throw new DomainException("Tolerance cannot be negative.");
+                    return Result.Failure(Error.Validation("Tolerance cannot be negative."));
                 break;
 
             default:
-                throw new DomainException("Unsupported RuleType.");
+                return Result.Failure(Error.Validation("Unsupported RuleType."));
         }
+        
+        return Result.Success();
     }
 }

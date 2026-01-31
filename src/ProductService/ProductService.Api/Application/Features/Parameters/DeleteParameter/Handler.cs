@@ -1,5 +1,6 @@
 using ProductService.Api.Application.Abstractions;
 using ProductService.Api.Application.Common;
+using ProductService.Api.Domain.Common;
 
 namespace ProductService.Api.Application.Features.Parameters.DeleteParameter;
 
@@ -18,7 +19,8 @@ public sealed class Handler
 
     public async Task<Result> HandleAsync(Command cmd, CancellationToken ct = default)
     {
-        _logger.LogInformation("Deleting parameter {ParameterId} from product {ProductId}", cmd.ParameterId, cmd.ProductId);
+        if (_logger.IsEnabled(LogLevel.Information))
+            _logger.LogInformation("Deleting parameter {ParameterId} from product {ProductId}", cmd.ParameterId, cmd.ProductId);
         
         var product = await _repo.GetByIdAsync(cmd.ProductId, includeChildren: true, ct);
         
@@ -28,11 +30,14 @@ public sealed class Handler
             return Result.Failure(ProductErrors.NotFound(cmd.ProductId));
         }
 
-        product.RemoveParameter(cmd.ParameterId);
+        var removeResult = product.RemoveParameter(cmd.ParameterId);
+        if (removeResult.IsFailure)
+            return removeResult;
 
         await _uow.SaveChangesAsync(ct);
 
-        _logger.LogInformation("Successfully deleted parameter {ParameterId} from product {ProductId}", cmd.ParameterId, cmd.ProductId);
+        if (_logger.IsEnabled(LogLevel.Information))
+            _logger.LogInformation("Successfully deleted parameter {ParameterId} from product {ProductId}", cmd.ParameterId, cmd.ProductId);
 
         return Result.Success();
     }

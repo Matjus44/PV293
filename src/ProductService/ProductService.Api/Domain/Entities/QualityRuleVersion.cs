@@ -1,5 +1,4 @@
 using ProductService.Api.Domain.Abstractions;
-using ProductService.Api.Domain.Exceptions;
 using Shared.Contracts.Enums;
 
 namespace ProductService.Api.Domain.Entities;
@@ -19,10 +18,10 @@ public class QualityRuleVersion : IEntity
         string[]? allowedValues,
         DateTime validFromUtc)
     {
-        if (parameterId == Guid.Empty)
-            throw new DomainException("ParameterId is required.");
-        if (version <= 0)
-            throw new DomainException("Version must be positive.");
+        // These are internal constructors called after validation in ProductParameter
+        // Using ArgumentException as defensive programming
+        ArgumentOutOfRangeException.ThrowIfEqual(parameterId, Guid.Empty);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(version);
 
         Id = Guid.NewGuid();
         ParameterId = parameterId;
@@ -63,7 +62,7 @@ public class QualityRuleVersion : IEntity
         if (ValidToUtc is not null) return;
 
         if (closedAtUtc < ValidFromUtc)
-            throw new DomainException("ValidTo cannot be earlier than ValidFrom.");
+            throw new ArgumentException("ValidTo cannot be earlier than ValidFrom.", nameof(closedAtUtc));
 
         ValidToUtc = closedAtUtc;
     }

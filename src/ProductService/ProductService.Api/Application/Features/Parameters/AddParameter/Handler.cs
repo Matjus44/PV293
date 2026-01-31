@@ -1,5 +1,6 @@
 using ProductService.Api.Application.Abstractions;
 using ProductService.Api.Application.Common;
+using ProductService.Api.Domain.Common;
 using Shared.Contracts.Events;
 
 namespace ProductService.Api.Application.Features.Parameters.AddParameter;
@@ -21,7 +22,8 @@ public sealed class Handler
 
     public async Task<Result<Response>> HandleAsync(Command cmd, CancellationToken ct = default)
     {
-        _logger.LogInformation("Adding parameter {ParameterName} to product {ProductId}", cmd.Name, cmd.ProductId);
+        if (_logger.IsEnabled(LogLevel.Information))
+            _logger.LogInformation("Adding parameter {ParameterName} to product {ProductId}", cmd.Name, cmd.ProductId);
         
         var product = await _repo.GetByIdAsync(cmd.ProductId, includeChildren: true, ct);
         
@@ -31,14 +33,19 @@ public sealed class Handler
             return Result.Failure<Response>(ProductErrors.NotFound(cmd.ProductId));
         }
 
-        var parameter = product.AddParameter(
+        var parameterResult = product.AddParameter(
             name: cmd.Name,
             unit: cmd.Unit,
-            dataType: cmd.DataType 
+            dataType: cmd.DataType
         );
 
+        if (parameterResult.IsFailure)
+            return Result.Failure<Response>(parameterResult.Error);
+
+        var parameter = parameterResult.Value;
+
         await _uow.SaveChangesAsync(ct);
-        
+
         await _eventBus.PublishAsync(new ParameterAdded
         {
             ProductId = product.Id,
@@ -48,7 +55,8 @@ public sealed class Handler
             DataType = parameter.DataType
         }, ct);
 
-        _logger.LogInformation("Successfully added parameter {ParameterId} to product {ProductId}", parameter.Id, product.Id);
+        if (_logger.IsEnabled(LogLevel.Information))
+            _logger.LogInformation("Successfully added parameter {ParameterId} to product {ProductId}", parameter.Id, product.Id);
 
         return Result.Success(new Response(product.Id, parameter.Id));
     }

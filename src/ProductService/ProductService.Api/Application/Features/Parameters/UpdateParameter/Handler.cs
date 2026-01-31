@@ -1,5 +1,6 @@
 using ProductService.Api.Application.Abstractions;
 using ProductService.Api.Application.Common;
+using ProductService.Api.Domain.Common;
 
 namespace ProductService.Api.Application.Features.Parameters.UpdateParameter;
 
@@ -18,7 +19,8 @@ public sealed class Handler
 
     public async Task<Result<Response>> HandleAsync(Command cmd, CancellationToken ct = default)
     {
-        _logger.LogInformation("Updating parameter {ParameterId} in product {ProductId}", cmd.ParameterId, cmd.ProductId);
+        if (_logger.IsEnabled(LogLevel.Information))
+            _logger.LogInformation("Updating parameter {ParameterId} in product {ProductId}", cmd.ParameterId, cmd.ProductId);
         
         var product = await _repo.GetByIdAsync(cmd.ProductId, includeChildren: true, ct);
         
@@ -28,19 +30,24 @@ public sealed class Handler
             return Result.Failure<Response>(ProductErrors.NotFound(cmd.ProductId));
         }
 
-        var parameter = product.Parameters.FirstOrDefault(p => p.Id == cmd.ParameterId && p.DeletedAtUtc is null);
+        var parameterResult = product.GetParameter(cmd.ParameterId);
         
-        if (parameter is null)
+        if (parameterResult.IsFailure)
         {
             _logger.LogWarning("Parameter {ParameterId} not found in product {ProductId}", cmd.ParameterId, cmd.ProductId);
             return Result.Failure<Response>(ParameterErrors.NotFoundInProduct(cmd.ProductId, cmd.ParameterId));
         }
 
-        parameter.Update(cmd.Name, cmd.Unit, cmd.DataType);
+        var parameter = parameterResult.Value;
+        var updateResult = parameter.Update(cmd.Name, cmd.Unit, cmd.DataType);
+        
+        if (updateResult.IsFailure)
+            return Result.Failure<Response>(updateResult.Error);
 
         await _uow.SaveChangesAsync(ct);
 
-        _logger.LogInformation("Successfully updated parameter {ParameterId}", parameter.Id);
+        if (_logger.IsEnabled(LogLevel.Information))
+            _logger.LogInformation("Successfully updated parameter {ParameterId}", parameter.Id);
 
         return Result.Success(new Response(product.Id, parameter.Id));
     }
