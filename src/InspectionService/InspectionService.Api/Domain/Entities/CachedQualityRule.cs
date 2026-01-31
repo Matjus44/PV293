@@ -39,18 +39,20 @@ public class CachedQualityRule
             {
                 return AllowedValues.Contains(measuredValue, StringComparer.OrdinalIgnoreCase);
             }
+
             return false;
         }
 
         return RuleType switch
         {
             RuleType.Range => MinValue.HasValue && MaxValue.HasValue
-                              && numericValue >= MinValue.Value && numericValue <= MaxValue.Value,
+                                                && numericValue >= MinValue.Value && numericValue <= MaxValue.Value,
             RuleType.Exact => ExpectedValue.HasValue && numericValue == ExpectedValue.Value,
             RuleType.Minimum => MinValue.HasValue && numericValue >= MinValue.Value,
             RuleType.Maximum => MaxValue.HasValue && numericValue <= MaxValue.Value,
             RuleType.Tolerance => ExpectedValue.HasValue && Tolerance.HasValue
-                                  && Math.Abs(numericValue - ExpectedValue.Value) <= Tolerance.Value,
+                                                         && Math.Abs(numericValue - ExpectedValue.Value) <=
+                                                         Tolerance.Value,
             _ => false
         };
     }

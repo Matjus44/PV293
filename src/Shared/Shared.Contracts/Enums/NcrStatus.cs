@@ -7,6 +7,7 @@ public enum NcrStatus
     RootCauseIdentified,
     DispositionPending,
     AwaitingApproval,
+    Approved,
     DispositionDecided,
     ActionRequired,
     ActionInProgress,
