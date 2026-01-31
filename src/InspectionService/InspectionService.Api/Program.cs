@@ -25,7 +25,10 @@ builder.Services.AddMassTransit(x =>
     x.UsingRabbitMq((context, cfg) =>
     {
         var rabbitConfig = builder.Configuration.GetSection("RabbitMQ");
-        cfg.Host(rabbitConfig["Host"], "/", h =>
+        var host = rabbitConfig["Host"] ?? "localhost";
+        var port = ushort.TryParse(rabbitConfig["Port"], out var p) ? p : (ushort)5672;
+
+        cfg.Host(host, port, "/", h =>
         {
             h.Username(rabbitConfig["Username"] ?? "guest");
             h.Password(rabbitConfig["Password"] ?? "guest");
@@ -104,3 +107,8 @@ app.MapGet("/api/inspections", GetInspections.Endpoint.Handle);
 app.MapGet("/api/inspections/{id:guid}", GetInspection.Endpoint.Handle);
 
 app.Run();
+
+namespace InspectionService.Api
+{
+    public partial class Program { }
+}

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Shared.Contracts.Enums;
 
 namespace InspectionService.Api.Domain.Entities;
@@ -32,7 +33,7 @@ public class CachedQualityRule
 
     public bool Evaluate(string measuredValue)
     {
-        if (!decimal.TryParse(measuredValue, out var numericValue))
+        if (!decimal.TryParse(measuredValue, NumberStyles.Number, CultureInfo.InvariantCulture, out var numericValue))
         {
             // For non-numeric, only AllowedValues rule type makes sense
             if (RuleType == RuleType.Exact && AllowedValues?.Length > 0)

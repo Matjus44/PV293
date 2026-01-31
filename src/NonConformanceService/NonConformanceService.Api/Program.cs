@@ -28,7 +28,10 @@ builder.Services.AddMassTransit(x =>
     x.UsingRabbitMq((context, cfg) =>
     {
         var rabbitConfig = builder.Configuration.GetSection("RabbitMQ");
-        cfg.Host(rabbitConfig["Host"], "/", h =>
+        var host = rabbitConfig["Host"] ?? "localhost";
+        var port = ushort.TryParse(rabbitConfig["Port"], out var p) ? p : (ushort)5672;
+
+        cfg.Host(host, port, "/", h =>
         {
             h.Username(rabbitConfig["Username"] ?? "guest");
             h.Password(rabbitConfig["Password"] ?? "guest");
@@ -127,3 +130,8 @@ app.MapPut("/api/ncr/{id:guid}/close", CloseNcr.Endpoint.Handle);
 app.MapGet("/api/ncr/systemic-issues", GetSystemicIssues.Endpoint.Handle);
 
 app.Run();
+
+namespace NonConformanceService.Api
+{
+    public partial class Program { }
+}

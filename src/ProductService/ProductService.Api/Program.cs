@@ -32,8 +32,10 @@ builder.Services.AddMassTransit(x =>
     x.UsingRabbitMq((context, cfg) =>
     {
         var rabbitConfig = builder.Configuration.GetSection("RabbitMQ");
+        var host = rabbitConfig["Host"] ?? "localhost";
+        var port = ushort.TryParse(rabbitConfig["Port"], out var p) ? p : (ushort)5672;
 
-        cfg.Host(rabbitConfig["Host"], "/", h =>
+        cfg.Host(host, port, "/", h =>
         {
             h.Username(rabbitConfig["Username"] ?? "guest");
             h.Password(rabbitConfig["Password"] ?? "guest");
@@ -64,3 +66,8 @@ app.MapControllers();
 app.MapGet("/", () => "Product Service is running").ExcludeFromDescription();
 
 app.Run();
+
+namespace ProductService.Api
+{
+    public partial class Program { }
+}

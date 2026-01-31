@@ -168,6 +168,26 @@ docker exec qcs-postgres psql -U postgres -d qualitycontrol -c "\dn"
 | RabbitMQ Management | http://localhost:15672 (guest/guest) |
 | PostgreSQL | localhost:5432 (postgres/postgres) |
 
+### Running Tests
+
+The project uses a three-tier testing strategy (see [ADR-0007](docs/adr/0007-three-tier-testing-strategy.md)).
+
+**Prerequisites:** Docker must be running for integration and E2E tests (Testcontainers).
+
+```bash
+# Run all tests (sequential to avoid container port conflicts)
+dotnet test -maxcpucount:1
+
+# Run specific tier
+dotnet test tests/Unit/**/*.csproj
+dotnet test tests/Integration/**/*.csproj
+dotnet test tests/EndToEnd/**/*.csproj
+
+# Run tests for a specific service
+dotnet test tests/Unit/ProductService.UnitTests/
+dotnet test tests/Integration/ProductService.IntegrationTests/
+```
+
 ### Troubleshooting
 
 **Port already in use**
@@ -214,6 +234,10 @@ dotnet run --verbosity detailed
 ├── scripts/
 │   └── init-db.sql                 # Database initialization
 └── tests/
+    ├── Shared/Tests.Shared/        # Shared fixtures and builders
+    ├── Unit/                       # Unit tests per service
+    ├── Integration/                # Integration tests per service
+    └── EndToEnd/                   # Cross-service E2E tests
 ```
 
 ## Architecture Decisions
@@ -224,6 +248,7 @@ See [docs/adr/](docs/adr/) for Architecture Decision Records:
 - [ADR-0003: Use Single Database with Schemas](docs/adr/0003-use-single-database-with-schemas.md)
 - [ADR-0004: Use Vertical Slices Architecture](docs/adr/0004-use-vertical-slices-architecture.md)
 - [ADR-0005: Use MassTransit for Messaging](docs/adr/0005-use-masstransit-for-messaging.md)
+- [ADR-0007: Three-Tier Testing Strategy](docs/adr/0007-three-tier-testing-strategy.md)
 
 ## Event-Driven Communication
 
