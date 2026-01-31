@@ -43,7 +43,7 @@ public sealed class Handler
         }
         
         var parameter = parameterResult.Value;
-        var deleteResult = parameter.DeleteRuleVersion(ruleVersionId: null);
+        var deleteResult = parameter.DeleteCurrentRule();
 
         if (deleteResult.IsFailure)
             return Result.Failure(deleteResult.Error);
@@ -58,7 +58,7 @@ public sealed class Handler
             ParameterId = parameter.Id,
             DeletedRuleVersionId = deleted.Id,
             DeletedVersion = deleted.Version,
-            NewCurrentRuleVersionId = parameter.CurrentRuleVersionId
+            NewCurrentRuleVersionId = null // Current rule is always cleared on delete
         }, ct);
 
         if (_logger.IsEnabled(LogLevel.Information))

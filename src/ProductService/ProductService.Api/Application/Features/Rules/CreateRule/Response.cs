@@ -1,4 +1,4 @@
-namespace ProductService.Api.Application.Features.Rules.UpsertRule;
+namespace ProductService.Api.Application.Features.Rules.CreateRule;
 
 public sealed record Response(
     Guid ProductId,

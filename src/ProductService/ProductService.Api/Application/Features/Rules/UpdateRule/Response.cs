@@ -1,4 +1,4 @@
-namespace ProductService.Api.Application.Features.Rules.DeleteRuleById;
+namespace ProductService.Api.Application.Features.Rules.UpdateRule;
 
 public sealed record Response(
     Guid ProductId,

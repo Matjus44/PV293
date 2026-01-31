@@ -7,6 +7,9 @@ public static class RuleErrors
     public static readonly Error NoRuleExists = 
         Error.NotFound("Rule.NoRuleExists", "No quality rule exists for this parameter.");
     
+    public static readonly Error RuleAlreadyExists = 
+        Error.Conflict("Rule.RuleAlreadyExists", "A quality rule already exists for this parameter. Use update instead.");
+    
     public static readonly Error UnsupportedRuleType = 
         Error.Validation("Rule.UnsupportedRuleType", "Unsupported RuleType.");
     
