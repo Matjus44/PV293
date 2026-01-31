@@ -18,8 +18,7 @@ public class QualityRuleVersion : IEntity
         string[]? allowedValues,
         DateTime validFromUtc)
     {
-        // These are internal constructors called after validation in ProductParameter
-        // Using ArgumentException as defensive programming
+
         ArgumentOutOfRangeException.ThrowIfEqual(parameterId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(version);
 

@@ -1,10 +1,11 @@
 using ProductService.Api.Domain.Abstractions;
 using ProductService.Api.Domain.Common;
+using ProductService.Api.Domain.Errors;
 using Shared.Contracts.Enums;
 
 namespace ProductService.Api.Domain.Entities;
 
-public class ProductParameter : IEntity
+public sealed class ProductParameter : IEntity
 {
     private ProductParameter() { } // EF
 
@@ -21,11 +22,11 @@ public class ProductParameter : IEntity
     public static Result<ProductParameter> Create(Guid productId, string name, string unit, DataType dataType)
     {
         if (productId == Guid.Empty)
-            return Result.Failure<ProductParameter>(Error.Validation("ProductId is required."));
+            return Result.Failure<ProductParameter>(ParameterErrors.ProductIdRequired);
         if (string.IsNullOrWhiteSpace(name))
-            return Result.Failure<ProductParameter>(Error.Validation("Parameter name is required."));
+            return Result.Failure<ProductParameter>(ParameterErrors.NameRequired);
         if (string.IsNullOrWhiteSpace(unit))
-            return Result.Failure<ProductParameter>(Error.Validation("Parameter unit is required."));
+            return Result.Failure<ProductParameter>(ParameterErrors.UnitRequired);
 
         return Result.Success(new ProductParameter(productId, name, unit, dataType));
     }
@@ -60,7 +61,7 @@ public class ProductParameter : IEntity
     private Result EnsureNotDeleted()
     {
         if (DeletedAtUtc is not null)
-            return Result.Failure(Error.Validation("Cannot modify a deleted parameter."));
+            return Result.Failure(ParameterErrors.CannotModifyDeleted);
         return Result.Success();
     }
 
@@ -71,9 +72,9 @@ public class ProductParameter : IEntity
             return deletedCheck;
 
         if (string.IsNullOrWhiteSpace(name))
-            return Result.Failure(Error.Validation("Parameter name is required."));
+            return Result.Failure(ParameterErrors.NameRequired);
         if (string.IsNullOrWhiteSpace(unit))
-            return Result.Failure(Error.Validation("Parameter unit is required."));
+            return Result.Failure(ParameterErrors.UnitRequired);
 
         Name = name.Trim();
         Unit = unit.Trim();
@@ -134,14 +135,14 @@ public class ProductParameter : IEntity
 
         // is something to delete?
         if (ruleVersionId is null && CurrentRuleVersionId is null)
-            return Result.Failure<QualityRuleVersion>(Error.NotFound("No quality rule exists for this parameter."));
+            return Result.Failure<QualityRuleVersion>(RuleErrors.NoRuleExists);
 
         // choose target version
         var targetId = ruleVersionId ?? CurrentRuleVersionId!.Value;
 
         var target = _ruleVersions.FirstOrDefault(v => v.Id == targetId);
         if (target is null)
-            return Result.Failure<QualityRuleVersion>(Error.NotFound($"Rule version '{targetId}' was not found."));
+            return Result.Failure<QualityRuleVersion>(RuleErrors.VersionNotFound(targetId));
 
         var now = DateTime.UtcNow;
 
@@ -181,35 +182,35 @@ public class ProductParameter : IEntity
         {
             case RuleType.Range:
                 if (minValue is null || maxValue is null)
-                    return Result.Failure(Error.Validation("Range rule requires MinValue and MaxValue."));
+                    return Result.Failure(RuleErrors.RangeRequiresMinMax);
                 if (minValue > maxValue)
-                    return Result.Failure(Error.Validation("MinValue cannot be greater than MaxValue."));
+                    return Result.Failure(RuleErrors.MinCannotBeGreaterThanMax);
                 break;
 
             case RuleType.Exact:
                 if (expectedValue is null)
-                    return Result.Failure(Error.Validation("Exact rule requires ExpectedValue."));
+                    return Result.Failure(RuleErrors.ExactRequiresExpectedValue);
                 break;
 
             case RuleType.Minimum:
                 if (minValue is null)
-                    return Result.Failure(Error.Validation("Minimum rule requires MinValue."));
+                    return Result.Failure(RuleErrors.MinimumRequiresMinValue);
                 break;
 
             case RuleType.Maximum:
                 if (maxValue is null)
-                    return Result.Failure(Error.Validation("Maximum rule requires MaxValue."));
+                    return Result.Failure(RuleErrors.MaximumRequiresMaxValue);
                 break;
 
             case RuleType.Tolerance:
                 if (expectedValue is null || tolerance is null)
-                    return Result.Failure(Error.Validation("Tolerance rule requires ExpectedValue and Tolerance."));
+                    return Result.Failure(RuleErrors.ToleranceRequiresExpectedAndTolerance);
                 if (tolerance < 0)
-                    return Result.Failure(Error.Validation("Tolerance cannot be negative."));
+                    return Result.Failure(RuleErrors.ToleranceCannotBeNegative);
                 break;
 
             default:
-                return Result.Failure(Error.Validation("Unsupported RuleType."));
+                return Result.Failure(RuleErrors.UnsupportedRuleType);
         }
         
         return Result.Success();
