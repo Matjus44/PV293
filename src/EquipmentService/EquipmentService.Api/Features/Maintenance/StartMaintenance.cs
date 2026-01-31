@@ -84,14 +84,6 @@ public static class StartMaintenance
                 PerformedBy = maintenanceEvent.PerformedBy
             });
 
-            await publishEndpoint.Publish(new EquipmentStatusChanged
-            {
-                EquipmentId = equipment.Id,
-                Identifier = equipment.Identifier,
-                Status = equipment.Status,
-                CalibrationValidUntil = equipment.CalibrationValidUntil
-            });
-
             var response = new Response(
                 maintenanceEvent.Id,
                 maintenanceEvent.EquipmentId,

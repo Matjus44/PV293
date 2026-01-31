@@ -6,6 +6,8 @@ using EquipmentService.Api.Features.Calibration;
 using EquipmentService.Api.Features.Maintenance;
 using EquipmentService.Api.Services;
 using System.Text.Json.Serialization;
+using EquipmentService.Api.Features.Inspection;
+using EquipmentService.Api.Features.Policies;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -38,6 +40,24 @@ builder.Services.AddMassTransit(x =>
         {
             h.Username(rabbitMqConfig["Username"] ?? "guest");
             h.Password(rabbitMqConfig["Password"] ?? "guest");
+        });
+        
+        // configure endpoint for EquipmentAvailabilityPolicy
+        cfg.ReceiveEndpoint("equipment-availability-policy", e =>
+        {
+            e.ConfigureConsumer<EquipmentAvailabilityPolicy>(context);
+        });
+        
+        // configure endpoint for ResolutionPolicy
+        cfg.ReceiveEndpoint("equipment-resolution-policy", e =>
+        {
+            e.ConfigureConsumer<ResolutionPolicy>(context);
+        });
+        
+        // configure endpoint for CalibrationExpiryPolicy
+        cfg.ReceiveEndpoint("equipment-calibration-expiry-policy", e =>
+        {
+            e.ConfigureConsumer<CalibrationExpiryPolicy>(context);
         });
 
         cfg.ConfigureEndpoints(context);
@@ -111,8 +131,6 @@ app.UseCors();
 // health check endpoint
 app.MapHealthChecks("/health");
 
-// map endpoints
-
 // equipment endpoints
 app.MapPost("/api/equipment", RegisterEquipment.Endpoint.Handle);
 app.MapGet("/api/equipment", GetAllEquipment.Endpoint.Handle);
@@ -121,12 +139,17 @@ app.MapGet("/api/equipment/{id:guid}", GetEquipment.Endpoint.Handle);
 app.MapPut("/api/equipment/{id:guid}", UpdateEquipment.Endpoint.Handle);
 app.MapDelete("/api/equipment/{id:guid}", DecommissionEquipment.Endpoint.Handle);
 app.MapPost("/api/equipment/{id:guid}/mark-operational", MarkAsOperational.Endpoint.Handle);
+app.MapPost("/api/equipment/{id:guid}/flag", FlagEquipment.Endpoint.Handle);
 
 // calibration endpoints
 app.MapPost("/api/equipment/{equipmentId:guid}/calibration", RecordCalibration.Endpoint.Handle);
+app.MapPost("/api/equipment/{equipmentId:guid}/calibration/invalidate", InvalidateCalibration.Endpoint.Handle);
 
 // maintenance endpoints
 app.MapPost("/api/equipment/{equipmentId:guid}/maintenance/start", StartMaintenance.Endpoint.Handle);
 app.MapPost("/api/equipment/{equipmentId:guid}/maintenance/complete", CompleteMaintenance.Endpoint.Handle);
+
+// inspection endpoints
+app.MapPost("/api/equipment/{equipmentId:guid}/inspect", DoPreliminaryInspection.Endpoint.Handle);
 
 app.Run();

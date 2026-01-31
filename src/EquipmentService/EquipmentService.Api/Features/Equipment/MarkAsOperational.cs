@@ -41,14 +41,6 @@ public static class MarkAsOperational
                 EquipmentId = equipment.Id
             });
 
-            await publishEndpoint.Publish(new EquipmentStatusChanged
-            {
-                EquipmentId = equipment.Id,
-                Identifier = equipment.Identifier,
-                Status = equipment.Status,
-                CalibrationValidUntil = equipment.CalibrationValidUntil
-            });
-
             return Results.Ok(new { message = "Equipment marked as operational." });
         }
     }

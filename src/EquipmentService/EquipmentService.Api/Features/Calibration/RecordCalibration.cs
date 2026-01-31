@@ -79,14 +79,6 @@ public static class RecordCalibration
                 CertificateReference = calibrationRecord.CertificateReference
             });
 
-            await publishEndpoint.Publish(new EquipmentStatusChanged
-            {
-                EquipmentId = equipment.Id,
-                Identifier = equipment.Identifier,
-                Status = equipment.Status,
-                CalibrationValidUntil = equipment.CalibrationValidUntil
-            });
-
             var response = new Response(
                 calibrationRecord.Id,
                 calibrationRecord.EquipmentId,

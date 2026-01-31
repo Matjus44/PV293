@@ -95,3 +95,22 @@ public record EquipmentOperational : IEvent
     public DateTime Timestamp { get; init; } = DateTime.UtcNow;
     public required Guid EquipmentId { get; init; }
 }
+
+public record EquipmentInspected : IEvent
+{
+    public Guid EventId { get; init; } = Guid.NewGuid();
+    public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+    public required Guid EquipmentId { get; init; }
+    public required string InspectedBy { get; init; }
+    public required string InspectionResult { get; init; }
+    public string? Notes { get; init; }
+}
+
+public record CalibrationInvalidated : IEvent
+{
+    public Guid EventId { get; init; } = Guid.NewGuid();
+    public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+    public required Guid EquipmentId { get; init; }
+    public required string Reason { get; init; }
+    public string? InvalidatedBy { get; init; }
+}
