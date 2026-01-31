@@ -83,7 +83,7 @@ public sealed class ProductParameter : IEntity
         return Result.Success();
     }
 
-    public Result<QualityRuleVersion> CreateOrUpdateRule(
+    public Result<QualityRuleVersion> CreateRule(
         RuleType ruleType,
         decimal? minValue,
         decimal? maxValue,
@@ -95,18 +95,15 @@ public sealed class ProductParameter : IEntity
         if (deletedCheck.IsFailure)
             return Result.Failure<QualityRuleVersion>(deletedCheck.Error);
 
+        // Cannot create if a current rule already exists
+        if (CurrentRuleVersionId is not null)
+            return Result.Failure<QualityRuleVersion>(RuleErrors.RuleAlreadyExists);
+
         var validationResult = ValidateRule(ruleType, minValue, maxValue, expectedValue, tolerance, allowedValues);
         if (validationResult.IsFailure)
             return Result.Failure<QualityRuleVersion>(validationResult.Error);
 
         var now = DateTime.UtcNow;
-
-        if (CurrentRuleVersionId is Guid currentId)
-        {
-            var current = _ruleVersions.FirstOrDefault(v => v.Id == currentId);
-            current?.Close(now);
-        }
-
         var nextVersion = (_ruleVersions.Count == 0) ? 1 : _ruleVersions.Max(v => v.Version) + 1;
 
         var newVersion = new QualityRuleVersion(
@@ -117,7 +114,7 @@ public sealed class ProductParameter : IEntity
             maxValue: maxValue,
             expectedValue: expectedValue,
             tolerance: tolerance,
-            allowedValues: allowedValues, // currently unused by validation (no Enum in RuleType)
+            allowedValues: allowedValues,
             validFromUtc: now
         );
 
@@ -127,45 +124,75 @@ public sealed class ProductParameter : IEntity
         return Result.Success(newVersion);
     }
 
-    public Result<QualityRuleVersion> DeleteRuleVersion(Guid? ruleVersionId = null)
+    public Result<QualityRuleVersion> UpdateRule(
+        RuleType ruleType,
+        decimal? minValue,
+        decimal? maxValue,
+        decimal? expectedValue,
+        decimal? tolerance,
+        string[]? allowedValues)
     {
         var deletedCheck = EnsureNotDeleted();
         if (deletedCheck.IsFailure)
             return Result.Failure<QualityRuleVersion>(deletedCheck.Error);
 
-        // is something to delete?
-        if (ruleVersionId is null && CurrentRuleVersionId is null)
+        // Cannot update if no current rule exists
+        if (CurrentRuleVersionId is null)
             return Result.Failure<QualityRuleVersion>(RuleErrors.NoRuleExists);
 
-        // choose target version
-        var targetId = ruleVersionId ?? CurrentRuleVersionId!.Value;
-
-        var target = _ruleVersions.FirstOrDefault(v => v.Id == targetId);
-        if (target is null)
-            return Result.Failure<QualityRuleVersion>(RuleErrors.VersionNotFound(targetId));
+        var validationResult = ValidateRule(ruleType, minValue, maxValue, expectedValue, tolerance, allowedValues);
+        if (validationResult.IsFailure)
+            return Result.Failure<QualityRuleVersion>(validationResult.Error);
 
         var now = DateTime.UtcNow;
 
-        // soft-delete = close
-        target.Close(now);
+        // Close the current rule
+        var current = _ruleVersions.FirstOrDefault(v => v.Id == CurrentRuleVersionId);
+        current?.Close(now);
 
-        // if we deleted current -> compute new current
-        if (CurrentRuleVersionId == target.Id)
-        {
-            var nextCurrent =
-                _ruleVersions
-                    .Where(v => v.Id != target.Id)
-                    .OrderByDescending(v => v.Version)
-                    .FirstOrDefault(v => v.ValidToUtc is null)
-                ?? _ruleVersions
-                    .Where(v => v.Id != target.Id)
-                    .OrderByDescending(v => v.Version)
-                    .FirstOrDefault();
+        var nextVersion = _ruleVersions.Max(v => v.Version) + 1;
 
-            CurrentRuleVersionId = nextCurrent?.Id;
-        }
+        var newVersion = new QualityRuleVersion(
+            parameterId: Id,
+            version: nextVersion,
+            ruleType: ruleType,
+            minValue: minValue,
+            maxValue: maxValue,
+            expectedValue: expectedValue,
+            tolerance: tolerance,
+            allowedValues: allowedValues,
+            validFromUtc: now
+        );
 
-        return Result.Success(target);
+        _ruleVersions.Add(newVersion);
+        CurrentRuleVersionId = newVersion.Id;
+
+        return Result.Success(newVersion);
+    }
+
+    public Result<QualityRuleVersion> DeleteCurrentRule()
+    {
+        var deletedCheck = EnsureNotDeleted();
+        if (deletedCheck.IsFailure)
+            return Result.Failure<QualityRuleVersion>(deletedCheck.Error);
+
+        // is there a current rule to delete?
+        if (CurrentRuleVersionId is null)
+            return Result.Failure<QualityRuleVersion>(RuleErrors.NoRuleExists);
+
+        var current = _ruleVersions.FirstOrDefault(v => v.Id == CurrentRuleVersionId);
+        if (current is null)
+            return Result.Failure<QualityRuleVersion>(RuleErrors.VersionNotFound(CurrentRuleVersionId.Value));
+
+        var now = DateTime.UtcNow;
+
+        // soft-delete = close (set ValidTo)
+        current.Close(now);
+
+        // clear the current rule - no recalculation
+        CurrentRuleVersionId = null;
+
+        return Result.Success(current);
     }
 
     private static Result ValidateRule(

@@ -1,6 +1,6 @@
 using Shared.Contracts.Enums;
 
-namespace ProductService.Api.Application.Features.Rules.UpsertRule;
+namespace ProductService.Api.Application.Features.Rules.CreateRule;
 
 public sealed record Command(
     Guid ProductId,

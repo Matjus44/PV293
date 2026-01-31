@@ -2,9 +2,9 @@ using Microsoft.AspNetCore.Mvc;
 using ProductService.Api.Application.Extensions;
 using Shared.Contracts.Enums;
 
-namespace ProductService.Api.Application.Features.Rules.UpsertRule;
+namespace ProductService.Api.Application.Features.Rules.UpdateRule;
 
-public sealed record UpsertRuleRequest(
+public sealed record UpdateRuleRequest(
     RuleType RuleType,
     decimal? MinValue,
     decimal? MaxValue,
@@ -16,15 +16,15 @@ public sealed record UpsertRuleRequest(
 [ApiController]
 [Route("api/products/{productId:guid}/parameters/{parameterId:guid}/rules")]
 [Tags("Rules")]
-public sealed class UpsertRuleEndpoint : ControllerBase 
+public sealed class UpdateRuleEndpoint : ControllerBase 
 {
     [HttpPut]
     [ProducesResponseType(typeof(Response), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Upsert(
+    public async Task<IActionResult> Update(
         [FromRoute] Guid productId,
         [FromRoute] Guid parameterId,
-        [FromBody] UpsertRuleRequest request,
+        [FromBody] UpdateRuleRequest request,
         [FromServices] Handler handler,
         CancellationToken ct)
     {
