@@ -38,6 +38,15 @@ public record DispositionDecided : IEvent
     public required Disposition Disposition { get; init; }
 }
 
+// Event published when approval for UseAsIs is requested
+public record ApprovalRequested : IEvent
+{
+    public Guid EventId { get; init; } = Guid.NewGuid();
+    public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+    public required Guid NcrId { get; init; }
+    public required Disposition Disposition { get; init; }
+}
+
 public record DispositionApproved : IEvent
 {
     public Guid EventId { get; init; } = Guid.NewGuid();

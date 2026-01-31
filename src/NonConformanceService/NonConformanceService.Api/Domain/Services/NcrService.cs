@@ -45,7 +45,7 @@ public class NcrService : INcrService
 
     public async Task AssignAsync(Guid ncrId, string assignedTo, CancellationToken ct = default)
     {
-        var ncr = await _db.NonConformanceReports.FindAsync(new object[] { ncrId }, ct);
+        var ncr = await _db.NonConformanceReports.FindAsync([ncrId], ct);
         if (ncr == null) throw new KeyNotFoundException("NCR not found");
 
         if (ncr.Status != NcrStatus.Open)
@@ -57,12 +57,12 @@ public class NcrService : INcrService
 
         await _db.SaveChangesAsync(ct);
 
-        await _publisher.Publish(new NcrAssigned { NcrId = ncrId, AssignedTo = assignedTo });
+        await _publisher.Publish(new NcrAssigned { NcrId = ncrId, AssignedTo = assignedTo }, ct);
     }
 
     public async Task RecordRootCauseAsync(Guid ncrId, string rootCause, RootCauseCategory category, CancellationToken ct = default)
     {
-        var ncr = await _db.NonConformanceReports.FindAsync(new object[] { ncrId }, ct);
+        var ncr = await _db.NonConformanceReports.FindAsync([ncrId], ct);
         if (ncr == null) throw new KeyNotFoundException("NCR not found");
 
         if (ncr.Status != NcrStatus.UnderInvestigation)
@@ -75,7 +75,7 @@ public class NcrService : INcrService
 
         await _db.SaveChangesAsync(ct);
 
-        await _publisher.Publish(new RootCauseRecorded { NcrId = ncrId, RootCause = rootCause, RootCauseCategory = category });
+        await _publisher.Publish(new RootCauseRecorded { NcrId = ncrId, RootCause = rootCause, RootCauseCategory = category }, ct);
 
         // Recurrence detection: count NCRs with same category in last 30 days
         var since = DateTime.UtcNow.AddDays(-30);
@@ -102,13 +102,13 @@ public class NcrService : INcrService
                 AffectedProductIds = affectedProducts,
                 NcrIds = ncrIds,
                 OccurrenceCount = count
-            });
+            }, ct);
         }
     }
 
     public async Task DecideDispositionAsync(Guid ncrId, Disposition disposition, CancellationToken ct = default)
     {
-        var ncr = await _db.NonConformanceReports.FindAsync(new object[] { ncrId }, ct);
+        var ncr = await _db.NonConformanceReports.FindAsync([ncrId], ct);
         if (ncr == null) throw new KeyNotFoundException("NCR not found");
 
         if (ncr.Status != NcrStatus.RootCauseIdentified && ncr.Status != NcrStatus.UnderInvestigation)
@@ -120,20 +120,28 @@ public class NcrService : INcrService
 
         await _db.SaveChangesAsync(ct);
 
-        await _publisher.Publish(new DispositionDecided { NcrId = ncrId, Disposition = disposition });
+        await _publisher.Publish(new DispositionDecided { NcrId = ncrId, Disposition = disposition }, ct);
 
         if (disposition == Disposition.UseAsIs)
         {
-            // move to awaiting approval automatically
+            // move to awaiting approval automatically and request approval event
             ncr.Status = NcrStatus.AwaitingApproval;
             ncr.UpdatedAt = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
+
+            await _publisher.Publish(new ApprovalRequested { NcrId = ncrId, Disposition = disposition }, ct);
+        }
+
+        if (disposition == Disposition.Scrap)
+        {
+            // publish product scraped event so ProductService can handle scrap lifecycle
+            await _publisher.Publish(new ProductScraped { ProductId = ncr.ProductId, NcrId = ncrId }, ct);
         }
     }
 
     public async Task ApproveDispositionAsync(Guid ncrId, string approvedBy, CancellationToken ct = default)
     {
-        var ncr = await _db.NonConformanceReports.FindAsync(new object[] { ncrId }, ct);
+        var ncr = await _db.NonConformanceReports.FindAsync([ncrId], ct);
         if (ncr == null) throw new KeyNotFoundException("NCR not found");
 
         if (ncr.Status != NcrStatus.AwaitingApproval) throw new InvalidOperationException("No disposition awaiting approval");
@@ -141,17 +149,18 @@ public class NcrService : INcrService
 
         ncr.DispositionApprovedBy = approvedBy;
         ncr.DispositionApprovedAt = DateTime.UtcNow;
-        ncr.Status = NcrStatus.DispositionDecided;
+        // set to Approved so the NCR is in a closeable/approved state
+        ncr.Status = NcrStatus.Approved;
         ncr.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(ct);
 
-        await _publisher.Publish(new DispositionApproved { NcrId = ncrId, ApprovedBy = approvedBy });
+        await _publisher.Publish(new DispositionApproved { NcrId = ncrId, ApprovedBy = approvedBy }, ct);
     }
 
     public async Task<Guid> AddCorrectiveActionAsync(Guid ncrId, string description, CorrectiveActionType type, string assignedTo, DateTime? dueDate, CancellationToken ct = default)
     {
-        var ncr = await _db.NonConformanceReports.FindAsync(new object[] { ncrId }, ct);
+        var ncr = await _db.NonConformanceReports.FindAsync([ncrId], ct);
         if (ncr == null) throw new KeyNotFoundException("NCR not found");
 
         if (ncr.Status != NcrStatus.DispositionDecided && ncr.Status != NcrStatus.ActionRequired && ncr.Status != NcrStatus.RootCauseIdentified)
@@ -180,7 +189,7 @@ public class NcrService : INcrService
             Description = description,
             Type = type,
             AssignedTo = assignedTo
-        });
+        }, ct);
 
         // set NCR status to action required
         ncr.Status = NcrStatus.ActionRequired;
@@ -204,13 +213,13 @@ public class NcrService : INcrService
 
         await _db.SaveChangesAsync(ct);
 
-        await _publisher.Publish(new CorrectiveActionImplemented { NcrId = ncrId, ActionId = actionId });
+        await _publisher.Publish(new CorrectiveActionImplemented { NcrId = ncrId, ActionId = actionId }, ct);
 
         // if disposition is Rework, schedule re-inspection
-        var ncr = await _db.NonConformanceReports.FindAsync(new object[] { ncrId }, ct);
+        var ncr = await _db.NonConformanceReports.FindAsync([ncrId], ct);
         if (ncr != null && ncr.Disposition == Disposition.Rework)
         {
-            await _publisher.Publish(new ReInspectionScheduled { NcrId = ncrId, ProductId = ncr.ProductId, Reason = "Rework completed" });
+            await _publisher.Publish(new ReInspectionScheduled { NcrId = ncrId, ProductId = ncr.ProductId, Reason = "Rework completed" }, ct);
             ncr.Status = NcrStatus.VerificationRequired;
             ncr.UpdatedAt = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
@@ -219,12 +228,12 @@ public class NcrService : INcrService
 
     public async Task RequestVerificationAsync(Guid ncrId, string reason, CancellationToken ct = default)
     {
-        var ncr = await _db.NonConformanceReports.FindAsync(new object[] { ncrId }, ct);
+        var ncr = await _db.NonConformanceReports.FindAsync([ncrId], ct);
         if (ncr == null) throw new KeyNotFoundException("NCR not found");
 
         if (ncr.Disposition == null) throw new InvalidOperationException("Cannot request verification without disposition");
 
-        await _publisher.Publish(new ReInspectionScheduled { NcrId = ncrId, ProductId = ncr.ProductId, Reason = reason });
+        await _publisher.Publish(new ReInspectionScheduled { NcrId = ncrId, ProductId = ncr.ProductId, Reason = reason }, ct);
         ncr.Status = NcrStatus.VerificationRequired;
         ncr.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
@@ -232,13 +241,16 @@ public class NcrService : INcrService
 
     public async Task CloseAsync(Guid ncrId, Disposition disposition, string closedBy, CancellationToken ct = default)
     {
-        var ncr = await _db.NonConformanceReports.FindAsync(new object[] { ncrId }, ct);
+        var ncr = await _db.NonConformanceReports.FindAsync([ncrId], ct);
         if (ncr == null) throw new KeyNotFoundException("NCR not found");
 
         if (ncr.Disposition == null) throw new InvalidOperationException("Cannot close NCR without disposition");
 
-        // If disposition requires verification (Rework), ensure status is VerificationRequired or verification passed
-        if (ncr.Disposition == Disposition.Rework && ncr.Status != NcrStatus.VerificationRequired && ncr.Status != NcrStatus.DispositionDecided)
+        // ensure passed disposition matches stored disposition to avoid accidental mismatches
+        if (ncr.Disposition != disposition) throw new InvalidOperationException("Disposition mismatch on close request");
+
+        // If disposition requires verification (Rework), ensure status is VerificationRequired or Approved (if no verification)
+        if (ncr.Disposition == Disposition.Rework && ncr.Status != NcrStatus.VerificationRequired && ncr.Status != NcrStatus.Approved && ncr.Status != NcrStatus.DispositionDecided)
         {
             throw new InvalidOperationException("Rework requires verification before closing");
         }
@@ -251,7 +263,7 @@ public class NcrService : INcrService
         await _db.SaveChangesAsync(ct);
 
         var resolutionTime = ncr.ClosedAt!.Value - ncr.CreatedAt;
-        await _publisher.Publish(new NcrClosed { NcrId = ncrId, Disposition = disposition, ResolutionTime = resolutionTime, ClosedBy = closedBy });
+        await _publisher.Publish(new NcrClosed { NcrId = ncrId, Disposition = disposition, ResolutionTime = resolutionTime, ClosedBy = closedBy }, ct);
     }
 
     public async Task<Guid> CreateAsync(Guid inspectionId, Guid productId, string? notes = null, CancellationToken ct = default)
@@ -270,12 +282,12 @@ public class NcrService : INcrService
         _db.NonConformanceReports.Add(ncr);
         await _db.SaveChangesAsync(ct);
 
-        await _publisher.Publish(new NcrCreated { NcrId = ncr.Id, InspectionId = inspectionId, ProductId = productId });
+        await _publisher.Publish(new NcrCreated { NcrId = ncr.Id, InspectionId = inspectionId, ProductId = productId }, ct);
 
         return ncr.Id;
     }
 
-    public async Task<IEnumerable<Domain.DTOs.SystemicIssue>> GetSystemicIssuesAsync(CancellationToken ct = default)
+    public async Task<IEnumerable<DTOs.SystemicIssue>> GetSystemicIssuesAsync(CancellationToken ct = default)
     {
         var since = DateTime.UtcNow.AddDays(-30);
 
@@ -292,7 +304,7 @@ public class NcrService : INcrService
             .Where(x => x.Count >= RecurrenceThreshold)
             .ToListAsync(ct);
 
-        return groups.Select(g => new Domain.DTOs.SystemicIssue
+        return groups.Select(g => new DTOs.SystemicIssue
         {
             RootCauseCategory = g.Category,
             NcrIds = g.NcrIds,

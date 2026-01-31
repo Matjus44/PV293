@@ -21,14 +21,17 @@ public class InspectionPassedConsumer : IConsumer<InspectionPassed>
     {
         var msg = context.Message;
 
-        // Find NCRs that require verification and match by ReInspectionId or ProductId
+        // Match strictly: prefer explicit re-inspection id; only match by product when no ReInspectionId is set
         var candidates = await _db.NonConformanceReports
-            .Where(n => n.Status == NcrStatus.VerificationRequired && (n.ReInspectionId == msg.InspectionId || n.ProductId == msg.ProductId))
+            .Where(n => n.Status == NcrStatus.VerificationRequired &&
+                   (n.ReInspectionId == msg.InspectionId || (n.ReInspectionId == null && n.ProductId == msg.ProductId)))
             .ToListAsync(context.CancellationToken);
+
+        var toPublish = new List<NcrClosed>();
+        var now = DateTime.UtcNow;
 
         foreach (var ncr in candidates)
         {
-            // Only close if disposition is set
             if (ncr.Disposition == null)
             {
                 // can't close without disposition - skip
@@ -36,15 +39,13 @@ public class InspectionPassedConsumer : IConsumer<InspectionPassed>
             }
 
             ncr.Status = NcrStatus.Closed;
-            ncr.ClosedAt = DateTime.UtcNow;
+            ncr.ClosedAt = now;
             ncr.ClosedBy = "inspection-service";
-            ncr.UpdatedAt = DateTime.UtcNow;
-
-            await _db.SaveChangesAsync(context.CancellationToken);
+            ncr.UpdatedAt = now;
 
             var resolutionTime = ncr.ClosedAt.Value - ncr.CreatedAt;
 
-            await _publisher.Publish(new NcrClosed
+            toPublish.Add(new NcrClosed
             {
                 NcrId = ncr.Id,
                 Disposition = ncr.Disposition.Value,
@@ -52,6 +53,17 @@ public class InspectionPassedConsumer : IConsumer<InspectionPassed>
                 ClosedBy = ncr.ClosedBy!
             });
         }
+
+        if (toPublish.Count > 0)
+        {
+            // save all changes in one DB call
+            await _db.SaveChangesAsync(context.CancellationToken);
+
+            // publish events after successful save
+            foreach (var ev in toPublish)
+            {
+                await _publisher.Publish(ev);
+            }
+        }
     }
 }
-

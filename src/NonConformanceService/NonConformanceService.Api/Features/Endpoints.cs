@@ -6,22 +6,22 @@ using Shared.Contracts.Enums;
 namespace NonConformanceService.Api.Features;
 
 // Request DTOs
-public record CreateNcrRq(Guid InspectionId, Guid ProductId, string? Notes);
-public record AssignRq(string AssignedTo);
-public record RootCauseRq(string RootCause, RootCauseCategory RootCauseCategory);
-public record DispositionRq(Disposition Disposition);
-public record ApproveRq(string ApprovedBy);
-public record CorrectiveActionRq(string Description, CorrectiveActionType Type, string AssignedTo, DateTime? DueDate);
-public record UpdateCorrectiveActionRq(string? Description, string? AssignedTo, DateTime? DueDate);
-public record RequestVerificationRq(string Reason);
-public record CloseRq(Disposition Disposition, string ClosedBy);
+public record CreateNcrRequest(Guid InspectionId, Guid ProductId, string? Notes);
+public record AssignRequest(string AssignedTo);
+public record RootCauseRequest(string RootCause, RootCauseCategory RootCauseCategory);
+public record DispositionRequest(Disposition Disposition);
+public record ApproveRequest(string ApprovedBy);
+public record CorrectiveActionRequest(string Description, CorrectiveActionType Type, string AssignedTo, DateTime? DueDate);
+public record UpdateCorrectiveActionRequest(string? Description, string? AssignedTo, DateTime? DueDate);
+public record RequestVerificationRequest(string Reason);
+public record CloseRequest(Disposition Disposition, string ClosedBy);
 
 // Create
 public static class CreateNcr
 {
     public static class Endpoint
     {
-        public static readonly Delegate Handle = async (INcrService svc, CreateNcrRq req) =>
+        public static readonly Delegate Handle = async (INcrService svc, CreateNcrRequest req) =>
         {
             var id = await svc.CreateAsync(req.InspectionId, req.ProductId, req.Notes);
             return Results.Created($"/api/ncr/{id}", new { id });
@@ -62,7 +62,7 @@ public static class AssignNcr
 {
     public static class Endpoint
     {
-        public static readonly Delegate Handle = async (INcrService svc, Guid id, AssignRq req) =>
+        public static readonly Delegate Handle = async (INcrService svc, Guid id, AssignRequest req) =>
         {
             await svc.AssignAsync(id, req.AssignedTo);
             return Results.NoContent();
@@ -74,7 +74,7 @@ public static class RootCause
 {
     public static class Endpoint
     {
-        public static readonly Delegate Handle = async (INcrService svc, Guid id, RootCauseRq req) =>
+        public static readonly Delegate Handle = async (INcrService svc, Guid id, RootCauseRequest req) =>
         {
             await svc.RecordRootCauseAsync(id, req.RootCause, req.RootCauseCategory);
             return Results.NoContent();
@@ -86,7 +86,7 @@ public static class DecideDisposition
 {
     public static class Endpoint
     {
-        public static readonly Delegate Handle = async (INcrService svc, Guid id, DispositionRq req) =>
+        public static readonly Delegate Handle = async (INcrService svc, Guid id, DispositionRequest req) =>
         {
             await svc.DecideDispositionAsync(id, req.Disposition);
             return Results.NoContent();
@@ -98,7 +98,7 @@ public static class ApproveDisposition
 {
     public static class Endpoint
     {
-        public static readonly Delegate Handle = async (INcrService svc, Guid id, ApproveRq req) =>
+        public static readonly Delegate Handle = async (INcrService svc, Guid id, ApproveRequest req) =>
         {
             await svc.ApproveDispositionAsync(id, req.ApprovedBy);
             return Results.NoContent();
@@ -110,7 +110,7 @@ public static class AddCorrectiveAction
 {
     public static class Endpoint
     {
-        public static readonly Delegate Handle = async (INcrService svc, Guid id, CorrectiveActionRq req) =>
+        public static readonly Delegate Handle = async (INcrService svc, Guid id, CorrectiveActionRequest req) =>
         {
             var actionId = await svc.AddCorrectiveActionAsync(id, req.Description, req.Type, req.AssignedTo, req.DueDate);
             return Results.Created($"/api/ncr/{id}", new { actionId });
@@ -142,7 +142,7 @@ public static class UpdateCorrectiveAction
 {
     public static class Endpoint
     {
-        public static readonly Delegate Handle = async (INcrService svc, Guid id, Guid actionId, UpdateCorrectiveActionRq req) =>
+        public static readonly Delegate Handle = async (INcrService svc, Guid id, Guid actionId, UpdateCorrectiveActionRequest req) =>
         {
             await svc.UpdateCorrectiveActionAsync(id, actionId, req.Description, req.AssignedTo, req.DueDate);
             return Results.NoContent();
@@ -154,7 +154,7 @@ public static class RequestVerification
 {
     public static class Endpoint
     {
-        public static readonly Delegate Handle = async (INcrService svc, Guid id, RequestVerificationRq req) =>
+        public static readonly Delegate Handle = async (INcrService svc, Guid id, RequestVerificationRequest req) =>
         {
             await svc.RequestVerificationAsync(id, req.Reason);
             return Results.NoContent();
@@ -166,7 +166,7 @@ public static class CloseNcr
 {
     public static class Endpoint
     {
-        public static readonly Delegate Handle = async (INcrService svc, Guid id, CloseRq req) =>
+        public static readonly Delegate Handle = async (INcrService svc, Guid id, CloseRequest req) =>
         {
             await svc.CloseAsync(id, req.Disposition, req.ClosedBy);
             return Results.NoContent();

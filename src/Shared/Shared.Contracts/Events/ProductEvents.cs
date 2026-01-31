@@ -94,3 +94,13 @@ public record QualityRuleDeleted : IEvent
 
     public Guid? NewCurrentRuleVersionId { get; init; }
 }
+
+// Add ProductScraped event to complete Scrap disposition flow
+public record ProductScraped : IEvent
+{
+    public Guid EventId { get; init; } = Guid.NewGuid();
+    public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+    public required Guid ProductId { get; init; }
+    // Optional link back to originating NCR to help correlate
+    public Guid? NcrId { get; init; }
+}
