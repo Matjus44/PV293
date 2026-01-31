@@ -1,25 +1,18 @@
 namespace ProductService.Api.Domain.Common;
 
-/// <summary>
-/// Represents an error with a code and description.
-/// </summary>
+
 public sealed record Error(string Code, string Description, ErrorType Type = ErrorType.Failure)
 {
     public static readonly Error None = new(string.Empty, string.Empty, ErrorType.None);
     
-    // Common errors
-    public static Error NotFound(string description) => 
-        new("NotFound", description, ErrorType.NotFound);
+    public static Error NotFound(string code, string description) => 
+        new(code, description, ErrorType.NotFound);
     
-    public static Error NotFound(string entity, object id) => 
-        new("NotFound", $"{entity} with ID '{id}' was not found.", ErrorType.NotFound);
+    public static Error Validation(string code, string description) => 
+        new(code, description, ErrorType.Validation);
     
-    public static Error Validation(string description) => 
-        new("Validation", description, ErrorType.Validation);
-    
-    public static Error Conflict(string description) => 
-        new("Conflict", description, ErrorType.Conflict);
-    
+    public static Error Conflict(string code, string description) => 
+        new(code, description, ErrorType.Conflict);
 }
 
 public enum ErrorType

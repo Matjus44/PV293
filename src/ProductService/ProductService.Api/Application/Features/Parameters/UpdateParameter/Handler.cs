@@ -1,5 +1,5 @@
 using ProductService.Api.Application.Abstractions;
-using ProductService.Api.Application.Common;
+using ProductService.Api.Application.Errors;
 using ProductService.Api.Domain.Common;
 
 namespace ProductService.Api.Application.Features.Parameters.UpdateParameter;

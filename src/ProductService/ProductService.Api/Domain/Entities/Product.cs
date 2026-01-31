@@ -1,10 +1,11 @@
 using ProductService.Api.Domain.Abstractions;
 using ProductService.Api.Domain.Common;
+using ProductService.Api.Domain.Errors;
 using Shared.Contracts.Enums;
 
 namespace ProductService.Api.Domain.Entities;
 
-public class Product : IEntity
+public sealed class Product : IEntity
 {
     private Product() { } // EF
 
@@ -20,10 +21,10 @@ public class Product : IEntity
     public static Result<Product> Create(string name, string code, string? description = null)
     {
         if (string.IsNullOrWhiteSpace(name))
-            return Result.Failure<Product>(Error.Validation("Product name is required."));
+            return Result.Failure<Product>(ProductErrors.NameRequired);
         
         if (string.IsNullOrWhiteSpace(code))
-            return Result.Failure<Product>(Error.Validation("Product code is required."));
+            return Result.Failure<Product>(ProductErrors.CodeRequired);
 
         return Result.Success(new Product(name, code, description));
     }
@@ -50,10 +51,10 @@ public class Product : IEntity
             return deletedCheck;
 
         if (string.IsNullOrWhiteSpace(name))
-            return Result.Failure(Error.Validation("Product name is required."));
+            return Result.Failure(ProductErrors.NameRequired);
         
         if (string.IsNullOrWhiteSpace(code))
-            return Result.Failure(Error.Validation("Product code is required."));
+            return Result.Failure(ProductErrors.CodeRequired);
 
         Name = name.Trim();
         Code = code.Trim();
@@ -75,15 +76,15 @@ public class Product : IEntity
             return Result.Failure<ProductParameter>(deletedCheck.Error);
 
         if (string.IsNullOrWhiteSpace(name))
-            return Result.Failure<ProductParameter>(Error.Validation("Parameter name is required."));
+            return Result.Failure<ProductParameter>(ParameterErrors.NameRequired);
         
         if (string.IsNullOrWhiteSpace(unit))
-            return Result.Failure<ProductParameter>(Error.Validation("Parameter unit is required."));
+            return Result.Failure<ProductParameter>(ParameterErrors.UnitRequired);
 
         var trimmedName = name.Trim();
 
         if (_parameters.Any(p => string.Equals(p.Name, trimmedName, StringComparison.OrdinalIgnoreCase)))
-            return Result.Failure<ProductParameter>(Error.Conflict($"Parameter '{trimmedName}' already exists for this product."));
+            return Result.Failure<ProductParameter>(ParameterErrors.AlreadyExists(trimmedName));
 
         var parameterResult = ProductParameter.Create(
             productId: Id,
@@ -103,14 +104,14 @@ public class Product : IEntity
     {
         var p = _parameters.FirstOrDefault(x => x.Id == parameterId && x.DeletedAtUtc is null);
         if (p is null)
-            return Result.Failure<ProductParameter>(Error.NotFound($"Parameter '{parameterId}' was not found."));
+            return Result.Failure<ProductParameter>(ParameterErrors.NotFound(parameterId));
         return Result.Success(p);
     }
 
     private Result EnsureNotDeleted()
     {
         if (DeletedAtUtc is not null)
-            return Result.Failure(Error.Validation("Cannot modify a deleted product."));
+            return Result.Failure(ProductErrors.CannotModifyDeleted);
         return Result.Success();
     }
 
@@ -122,7 +123,7 @@ public class Product : IEntity
 
         var p = _parameters.FirstOrDefault(x => x.Id == parameterId);
         if (p is null)
-            return Result.Failure(Error.NotFound($"Parameter '{parameterId}' was not found."));
+            return Result.Failure(ParameterErrors.NotFound(parameterId));
 
         p.SoftDelete();
         return Result.Success();
