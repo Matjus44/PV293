@@ -3,8 +3,6 @@ using ProductService.Api.Infrastructure.Extensions;
 
 namespace ProductService.Api.Features.Products.UpdateProduct;
 
-public sealed record UpdateProductRequest(string Name, string Code, string? Description);
-
 [ApiController]
 [Route("api/products")]
 [Tags("Products")]

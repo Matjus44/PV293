@@ -1,17 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using ProductService.Api.Infrastructure.Extensions;
-using Shared.Contracts.Enums;
 
 namespace ProductService.Api.Features.Rules.CreateRule;
-
-public sealed record CreateRuleRequest(
-    RuleType RuleType,
-    decimal? MinValue,
-    decimal? MaxValue,
-    decimal? ExpectedValue,
-    decimal? Tolerance,
-    string[]? AllowedValues
-);
 
 [ApiController]
 [Route("api/products/{productId:guid}/parameters/{parameterId:guid}/rules")]

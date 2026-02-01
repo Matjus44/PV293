@@ -2,9 +2,6 @@ using NonConformanceService.Api.Domain.Abstractions;
 
 namespace NonConformanceService.Api.Features.Ncr;
 
-/// <summary>Request to create a new NCR.</summary>
-public record CreateNcrRequest(Guid InspectionId, Guid ProductId, string? Notes);
-
 /// <summary>Endpoint for creating a new NCR.</summary>
 public static class CreateNcr
 {

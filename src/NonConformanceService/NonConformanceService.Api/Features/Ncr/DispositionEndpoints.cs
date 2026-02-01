@@ -1,13 +1,6 @@
 using NonConformanceService.Api.Domain.Abstractions;
-using Shared.Contracts.Enums;
 
 namespace NonConformanceService.Api.Features.Ncr;
-
-/// <summary>Request to decide the disposition for an NCR.</summary>
-public record DispositionRequest(Disposition Disposition);
-
-/// <summary>Request to approve a UseAsIs disposition.</summary>
-public record ApproveRequest(string ApprovedBy);
 
 /// <summary>Endpoint for deciding the disposition of an NCR.</summary>
 public static class DecideDisposition

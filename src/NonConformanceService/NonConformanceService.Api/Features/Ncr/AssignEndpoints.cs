@@ -2,9 +2,6 @@ using NonConformanceService.Api.Domain.Abstractions;
 
 namespace NonConformanceService.Api.Features.Ncr;
 
-/// <summary>Request to assign an investigator to an NCR.</summary>
-public record AssignNcrRequest(string AssignedTo);
-
 /// <summary>Endpoint for assigning an investigator to an NCR.</summary>
 public static class AssignNcr
 {

@@ -107,8 +107,8 @@ app.MapGet("/", () => "Inspection Service is running");
 
 // Inspection endpoints
 app.MapPost("/api/inspections", SubmitInspectionEndpoint.Handle);
-app.MapGet("/api/inspections", GetInspections.Endpoint.Handle);
-app.MapGet("/api/inspections/{id:guid}", GetInspection.Endpoint.Handle);
+app.MapGet("/api/inspections", GetInspectionsEndpoint.Handle);
+app.MapGet("/api/inspections/{id:guid}", GetInspectionEndpoint.Handle);
 
 app.Run();
 

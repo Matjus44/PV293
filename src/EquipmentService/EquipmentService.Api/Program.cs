@@ -140,25 +140,25 @@ app.UseCors();
 app.MapHealthChecks("/health");
 
 // equipment endpoints
-app.MapPost("/api/equipment", RegisterEquipment.Endpoint.Handle);
-app.MapGet("/api/equipment", GetAllEquipment.Endpoint.Handle);
-app.MapGet("/api/equipment/flagged", GetFlaggedEquipment.Endpoint.Handle);
-app.MapGet("/api/equipment/{id:guid}", GetEquipment.Endpoint.Handle);
-app.MapPut("/api/equipment/{id:guid}", UpdateEquipment.Endpoint.Handle);
+app.MapPost("/api/equipment", RegisterEquipmentEndpoint.Handle);
+app.MapGet("/api/equipment", GetAllEquipmentEndpoint.Handle);
+app.MapGet("/api/equipment/flagged", GetFlaggedEquipmentEndpoint.Handle);
+app.MapGet("/api/equipment/{id:guid}", GetEquipmentEndpoint.Handle);
+app.MapPut("/api/equipment/{id:guid}", UpdateEquipmentEndpoint.Handle);
 app.MapDelete("/api/equipment/{id:guid}", DecommissionEquipment.Endpoint.Handle);
 app.MapPost("/api/equipment/{id:guid}/mark-operational", MarkAsOperational.Endpoint.Handle);
-app.MapPost("/api/equipment/{id:guid}/flag", FlagEquipment.Endpoint.Handle);
+app.MapPost("/api/equipment/{id:guid}/flag", FlagEquipmentEndpoint.Handle);
 
 // calibration endpoints
-app.MapPost("/api/equipment/{equipmentId:guid}/calibration", RecordCalibration.Endpoint.Handle);
-app.MapPost("/api/equipment/{equipmentId:guid}/calibration/invalidate", InvalidateCalibration.Endpoint.Handle);
+app.MapPost("/api/equipment/{equipmentId:guid}/calibration", RecordCalibrationEndpoint.Handle);
+app.MapPost("/api/equipment/{equipmentId:guid}/calibration/invalidate", InvalidateCalibrationEndpoint.Handle);
 
 // maintenance endpoints
-app.MapPost("/api/equipment/{equipmentId:guid}/maintenance/start", StartMaintenance.Endpoint.Handle);
-app.MapPost("/api/equipment/{equipmentId:guid}/maintenance/complete", CompleteMaintenance.Endpoint.Handle);
+app.MapPost("/api/equipment/{equipmentId:guid}/maintenance/start", StartMaintenanceEndpoint.Handle);
+app.MapPost("/api/equipment/{equipmentId:guid}/maintenance/complete", CompleteMaintenanceEndpoint.Handle);
 
 // inspection endpoints
-app.MapPost("/api/equipment/{equipmentId:guid}/inspect", DoPreliminaryInspection.Endpoint.Handle);
+app.MapPost("/api/equipment/{equipmentId:guid}/inspect", DoPreliminaryInspectionEndpoint.Handle);
 
 app.Run();
 
