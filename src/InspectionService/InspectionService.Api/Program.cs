@@ -2,6 +2,7 @@ using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using InspectionService.Api.Infrastructure;
 using InspectionService.Api.Features.Inspections;
+using InspectionService.Api.Features.Inspections.SubmitInspection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -65,6 +66,9 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Feature handlers
+builder.Services.AddScoped<Handler>();
+
 var app = builder.Build();
 
 // Database migration
@@ -102,7 +106,7 @@ app.MapHealthChecks("/health");
 app.MapGet("/", () => "Inspection Service is running");
 
 // Inspection endpoints
-app.MapPost("/api/inspections", SubmitInspection.Endpoint.Handle);
+app.MapPost("/api/inspections", SubmitInspectionEndpoint.Handle);
 app.MapGet("/api/inspections", GetInspections.Endpoint.Handle);
 app.MapGet("/api/inspections/{id:guid}", GetInspection.Endpoint.Handle);
 
