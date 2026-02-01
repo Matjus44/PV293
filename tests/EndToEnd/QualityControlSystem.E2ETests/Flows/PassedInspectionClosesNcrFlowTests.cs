@@ -175,7 +175,7 @@ public class PassedInspectionClosesNcrFlowTests
 
         var inspectionResponse = await _fixture.InspectionServiceClient.PostAsJsonAsync("/api/inspections", inspectionRequest);
         inspectionResponse.EnsureSuccessStatusCode();
-        var inspection = await inspectionResponse.Content.ReadFromJsonAsync<InspectionResponse>();
+        var inspection = await inspectionResponse.Content.ReadAsJsonAsync<InspectionResponse>();
 
         // Update NCR with the actual inspection ID as ReInspectionId
         using (var scope = _fixture.NonConformanceServiceProvider.CreateScope())

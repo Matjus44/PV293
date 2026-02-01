@@ -37,7 +37,7 @@ public class EquipmentMaintenanceFlowTests
 
         var equipmentResponse = await _fixture.EquipmentServiceClient.PostAsJsonAsync("/api/equipment", equipmentRequest);
         equipmentResponse.EnsureSuccessStatusCode();
-        var equipment = await equipmentResponse.Content.ReadFromJsonAsync<EquipmentResponse>();
+        var equipment = await equipmentResponse.Content.ReadAsJsonAsync<EquipmentResponse>();
         equipment.Should().NotBeNull();
 
         // Record calibration

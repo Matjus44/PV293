@@ -170,7 +170,7 @@ docker exec qcs-postgres psql -U postgres -d qualitycontrol -c "\dn"
 
 ### Running Tests
 
-The project uses a three-tier testing strategy (see [ADR-0007](docs/adr/0007-three-tier-testing-strategy.md)).
+The project uses a three-tier testing strategy (see [ADR-0006](docs/adr/0006-three-tier-testing-strategy.md)).
 
 **Prerequisites:** Docker must be running for integration and E2E tests (Testcontainers).
 
@@ -248,7 +248,7 @@ See [docs/adr/](docs/adr/) for Architecture Decision Records:
 - [ADR-0003: Use Single Database with Schemas](docs/adr/0003-use-single-database-with-schemas.md)
 - [ADR-0004: Use Vertical Slices Architecture](docs/adr/0004-use-vertical-slices-architecture.md)
 - [ADR-0005: Use MassTransit for Messaging](docs/adr/0005-use-masstransit-for-messaging.md)
-- [ADR-0007: Three-Tier Testing Strategy](docs/adr/0007-three-tier-testing-strategy.md)
+- [ADR-0006: Three-Tier Testing Strategy](docs/adr/0006-three-tier-testing-strategy.md)
 
 ## Event-Driven Communication
 

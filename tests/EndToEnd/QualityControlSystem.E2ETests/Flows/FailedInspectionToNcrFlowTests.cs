@@ -65,7 +65,7 @@ public class FailedInspectionToNcrFlowTests
 
         var inspectionResponse = await _fixture.InspectionServiceClient.PostAsJsonAsync("/api/inspections", inspectionRequest);
         inspectionResponse.EnsureSuccessStatusCode();
-        var inspection = await inspectionResponse.Content.ReadFromJsonAsync<InspectionResponse>();
+        var inspection = await inspectionResponse.Content.ReadAsJsonAsync<InspectionResponse>();
         inspection.Should().NotBeNull();
 
         // Assert - Wait for NCR to be auto-created in NonConformanceService
@@ -131,7 +131,7 @@ public class FailedInspectionToNcrFlowTests
 
         var inspectionResponse = await _fixture.InspectionServiceClient.PostAsJsonAsync("/api/inspections", inspectionRequest);
         inspectionResponse.EnsureSuccessStatusCode();
-        var inspection = await inspectionResponse.Content.ReadFromJsonAsync<InspectionResponse>();
+        var inspection = await inspectionResponse.Content.ReadAsJsonAsync<InspectionResponse>();
 
         // Assert - Wait for NCR to be created
         var ncrCreated = await E2ETestFixture.WaitForCondition(async () =>

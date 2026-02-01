@@ -65,7 +65,7 @@ public class NcrLifecycleFlowTests
 
         var inspectionResponse = await _fixture.InspectionServiceClient.PostAsJsonAsync("/api/inspections", inspectionRequest);
         inspectionResponse.EnsureSuccessStatusCode();
-        var inspection = await inspectionResponse.Content.ReadFromJsonAsync<InspectionResponse>();
+        var inspection = await inspectionResponse.Content.ReadAsJsonAsync<InspectionResponse>();
 
         // Wait for NCR to be created
         Guid ncrId = Guid.Empty;
@@ -134,7 +134,7 @@ public class NcrLifecycleFlowTests
         };
         var addActionResponse = await _fixture.NonConformanceServiceClient.PostAsJsonAsync($"/api/ncr/{ncrId}/corrective-action", correctiveActionRequest);
         addActionResponse.EnsureSuccessStatusCode();
-        var actionResult = await addActionResponse.Content.ReadFromJsonAsync<ActionIdResponse>();
+        var actionResult = await addActionResponse.Content.ReadAsJsonAsync<ActionIdResponse>();
 
         using (var scope = _fixture.NonConformanceServiceProvider.CreateScope())
         {
@@ -232,7 +232,7 @@ public class NcrLifecycleFlowTests
 
         var createResponse = await _fixture.NonConformanceServiceClient.PostAsJsonAsync("/api/ncr", createRequest);
         createResponse.EnsureSuccessStatusCode();
-        var ncrResult = await createResponse.Content.ReadFromJsonAsync<NcrIdResponse>();
+        var ncrResult = await createResponse.Content.ReadAsJsonAsync<NcrIdResponse>();
         var ncrId = ncrResult!.Id;
 
         // Step 1: Assign
@@ -287,7 +287,7 @@ public class NcrLifecycleFlowTests
 
         var createResponse = await _fixture.NonConformanceServiceClient.PostAsJsonAsync("/api/ncr", createRequest);
         createResponse.EnsureSuccessStatusCode();
-        var ncrResult = await createResponse.Content.ReadFromJsonAsync<NcrIdResponse>();
+        var ncrResult = await createResponse.Content.ReadAsJsonAsync<NcrIdResponse>();
         var ncrId = ncrResult!.Id;
 
         // Step 1: Assign

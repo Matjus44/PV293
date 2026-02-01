@@ -38,7 +38,7 @@ public class EquipmentFlaggingFlowTests
 
         var equipmentResponse = await _fixture.EquipmentServiceClient.PostAsJsonAsync("/api/equipment", equipmentRequest);
         equipmentResponse.EnsureSuccessStatusCode();
-        var equipment = await equipmentResponse.Content.ReadFromJsonAsync<EquipmentResponse>();
+        var equipment = await equipmentResponse.Content.ReadAsJsonAsync<EquipmentResponse>();
         equipment.Should().NotBeNull();
 
         // Record calibration so equipment is valid for inspection
@@ -147,7 +147,7 @@ public class EquipmentFlaggingFlowTests
 
         var equipmentResponse = await _fixture.EquipmentServiceClient.PostAsJsonAsync("/api/equipment", equipmentRequest);
         equipmentResponse.EnsureSuccessStatusCode();
-        var equipment = await equipmentResponse.Content.ReadFromJsonAsync<EquipmentResponse>();
+        var equipment = await equipmentResponse.Content.ReadAsJsonAsync<EquipmentResponse>();
         equipment.Should().NotBeNull();
 
         // Record calibration
@@ -221,7 +221,7 @@ public class EquipmentFlaggingFlowTests
         // Assert - Inspection should be rejected
         inspectionResponse.StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
 
-        var errorResponse = await inspectionResponse.Content.ReadFromJsonAsync<ErrorResponse>();
+        var errorResponse = await inspectionResponse.Content.ReadAsJsonAsync<ErrorResponse>();
         errorResponse.Should().NotBeNull();
         errorResponse!.Message.Should().Contain("not operational");
     }

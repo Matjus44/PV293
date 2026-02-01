@@ -1,4 +1,4 @@
-# ADR-0007: Three-Tier Testing Strategy
+# ADR-0006: Three-Tier Testing Strategy
 
 ## Status
 Accepted

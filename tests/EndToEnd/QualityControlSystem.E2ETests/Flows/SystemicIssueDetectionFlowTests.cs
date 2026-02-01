@@ -72,7 +72,7 @@ public class SystemicIssueDetectionFlowTests
 
             var inspectionResponse = await _fixture.InspectionServiceClient.PostAsJsonAsync("/api/inspections", inspectionRequest);
             inspectionResponse.EnsureSuccessStatusCode();
-            var inspection = await inspectionResponse.Content.ReadFromJsonAsync<InspectionResponse>();
+            var inspection = await inspectionResponse.Content.ReadAsJsonAsync<InspectionResponse>();
 
             // Wait for NCR to be created - use direct database query
             Guid? foundNcrId = null;
@@ -125,7 +125,7 @@ public class SystemicIssueDetectionFlowTests
         var systemicIssuesResponse = await _fixture.NonConformanceServiceClient.GetAsync("/api/ncr/systemic-issues");
         systemicIssuesResponse.EnsureSuccessStatusCode();
 
-        var systemicIssues = await systemicIssuesResponse.Content.ReadFromJsonAsync<SystemicIssueResponse[]>();
+        var systemicIssues = await systemicIssuesResponse.Content.ReadAsJsonAsync<SystemicIssueResponse[]>();
         systemicIssues.Should().NotBeNull();
 
         var equipmentIssue = systemicIssues!.FirstOrDefault(si => si.RootCauseCategory == rootCauseCategory);

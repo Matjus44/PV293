@@ -66,7 +66,7 @@ public class QualityRuleEvaluationFlowTests
 
         var passingResponse = await _fixture.InspectionServiceClient.PostAsJsonAsync("/api/inspections", passingRequest);
         passingResponse.EnsureSuccessStatusCode();
-        var passingResult = await passingResponse.Content.ReadFromJsonAsync<InspectionResponse>();
+        var passingResult = await passingResponse.Content.ReadAsJsonAsync<InspectionResponse>();
         passingResult!.Status.Should().Be(InspectionStatus.Passed);
 
         // Act & Assert - Failing case (not exact)
@@ -82,7 +82,7 @@ public class QualityRuleEvaluationFlowTests
 
         var failingResponse = await _fixture.InspectionServiceClient.PostAsJsonAsync("/api/inspections", failingRequest);
         failingResponse.EnsureSuccessStatusCode();
-        var failingResult = await failingResponse.Content.ReadFromJsonAsync<InspectionResponse>();
+        var failingResult = await failingResponse.Content.ReadAsJsonAsync<InspectionResponse>();
         failingResult!.Status.Should().Be(InspectionStatus.Failed);
     }
 
@@ -124,7 +124,7 @@ public class QualityRuleEvaluationFlowTests
 
         var passingResponse = await _fixture.InspectionServiceClient.PostAsJsonAsync("/api/inspections", passingRequest);
         passingResponse.EnsureSuccessStatusCode();
-        var passingResult = await passingResponse.Content.ReadFromJsonAsync<InspectionResponse>();
+        var passingResult = await passingResponse.Content.ReadAsJsonAsync<InspectionResponse>();
         passingResult!.Status.Should().Be(InspectionStatus.Passed);
 
         // Act & Assert - Failing case (below minimum)
@@ -140,7 +140,7 @@ public class QualityRuleEvaluationFlowTests
 
         var failingResponse = await _fixture.InspectionServiceClient.PostAsJsonAsync("/api/inspections", failingRequest);
         failingResponse.EnsureSuccessStatusCode();
-        var failingResult = await failingResponse.Content.ReadFromJsonAsync<InspectionResponse>();
+        var failingResult = await failingResponse.Content.ReadAsJsonAsync<InspectionResponse>();
         failingResult!.Status.Should().Be(InspectionStatus.Failed);
     }
 
@@ -182,7 +182,7 @@ public class QualityRuleEvaluationFlowTests
 
         var passingResponse = await _fixture.InspectionServiceClient.PostAsJsonAsync("/api/inspections", passingRequest);
         passingResponse.EnsureSuccessStatusCode();
-        var passingResult = await passingResponse.Content.ReadFromJsonAsync<InspectionResponse>();
+        var passingResult = await passingResponse.Content.ReadAsJsonAsync<InspectionResponse>();
         passingResult!.Status.Should().Be(InspectionStatus.Passed);
 
         // Act & Assert - Failing case (above maximum)
@@ -198,7 +198,7 @@ public class QualityRuleEvaluationFlowTests
 
         var failingResponse = await _fixture.InspectionServiceClient.PostAsJsonAsync("/api/inspections", failingRequest);
         failingResponse.EnsureSuccessStatusCode();
-        var failingResult = await failingResponse.Content.ReadFromJsonAsync<InspectionResponse>();
+        var failingResult = await failingResponse.Content.ReadAsJsonAsync<InspectionResponse>();
         failingResult!.Status.Should().Be(InspectionStatus.Failed);
     }
 
@@ -241,7 +241,7 @@ public class QualityRuleEvaluationFlowTests
 
         var passingResponse = await _fixture.InspectionServiceClient.PostAsJsonAsync("/api/inspections", passingRequest);
         passingResponse.EnsureSuccessStatusCode();
-        var passingResult = await passingResponse.Content.ReadFromJsonAsync<InspectionResponse>();
+        var passingResult = await passingResponse.Content.ReadAsJsonAsync<InspectionResponse>();
         passingResult!.Status.Should().Be(InspectionStatus.Passed);
 
         // Act & Assert - Failing case (outside tolerance)
@@ -257,7 +257,7 @@ public class QualityRuleEvaluationFlowTests
 
         var failingResponse = await _fixture.InspectionServiceClient.PostAsJsonAsync("/api/inspections", failingRequest);
         failingResponse.EnsureSuccessStatusCode();
-        var failingResult = await failingResponse.Content.ReadFromJsonAsync<InspectionResponse>();
+        var failingResult = await failingResponse.Content.ReadAsJsonAsync<InspectionResponse>();
         failingResult!.Status.Should().Be(InspectionStatus.Failed);
     }
 
@@ -335,7 +335,7 @@ public class QualityRuleEvaluationFlowTests
 
         var inspectionResponse = await _fixture.InspectionServiceClient.PostAsJsonAsync("/api/inspections", inspectionRequest);
         inspectionResponse.EnsureSuccessStatusCode();
-        var result = await inspectionResponse.Content.ReadFromJsonAsync<InspectionResponse>();
+        var result = await inspectionResponse.Content.ReadAsJsonAsync<InspectionResponse>();
 
         // Assert - Overall inspection should fail
         result!.Status.Should().Be(InspectionStatus.Failed);

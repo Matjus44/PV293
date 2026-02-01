@@ -39,7 +39,7 @@ public class CalibrationExpiryFlowTests
 
         var equipmentResponse = await _fixture.EquipmentServiceClient.PostAsJsonAsync("/api/equipment", equipmentRequest);
         equipmentResponse.EnsureSuccessStatusCode();
-        var equipment = await equipmentResponse.Content.ReadFromJsonAsync<EquipmentResponse>();
+        var equipment = await equipmentResponse.Content.ReadAsJsonAsync<EquipmentResponse>();
         equipment.Should().NotBeNull();
 
         // Record valid calibration first
@@ -114,7 +114,7 @@ public class CalibrationExpiryFlowTests
         // Assert - Inspection should be rejected due to expired calibration
         inspectionResponse.StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
 
-        var errorResponse = await inspectionResponse.Content.ReadFromJsonAsync<ErrorResponse>();
+        var errorResponse = await inspectionResponse.Content.ReadAsJsonAsync<ErrorResponse>();
         errorResponse.Should().NotBeNull();
         errorResponse!.Message.Should().Contain("expired calibration");
     }
@@ -133,7 +133,7 @@ public class CalibrationExpiryFlowTests
 
         var equipmentResponse = await _fixture.EquipmentServiceClient.PostAsJsonAsync("/api/equipment", equipmentRequest);
         equipmentResponse.EnsureSuccessStatusCode();
-        var equipment = await equipmentResponse.Content.ReadFromJsonAsync<EquipmentResponse>();
+        var equipment = await equipmentResponse.Content.ReadAsJsonAsync<EquipmentResponse>();
         equipment.Should().NotBeNull();
 
         // Record valid calibration
@@ -196,7 +196,7 @@ public class CalibrationExpiryFlowTests
         // Assert - Inspection should be accepted
         inspectionResponse.EnsureSuccessStatusCode();
 
-        var result = await inspectionResponse.Content.ReadFromJsonAsync<InspectionResponse>();
+        var result = await inspectionResponse.Content.ReadAsJsonAsync<InspectionResponse>();
         result.Should().NotBeNull();
         result!.Status.Should().Be(InspectionStatus.Passed);
     }

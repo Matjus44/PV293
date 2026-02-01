@@ -23,7 +23,7 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.AddDbContext<ProductDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("Database"),
-        npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "public")
+        npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "product")
     ));
 
 // MassTransit
