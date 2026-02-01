@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using ProductService.Api.Application.Abstractions;
+using ProductService.Api.Domain.Abstractions;
 using ProductService.Api.Domain.Entities;
 
 namespace ProductService.Api.Infrastructure.Repositories;

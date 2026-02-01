@@ -1,4 +1,4 @@
-using NonConformanceService.Api.Application.Abstractions;
+using NonConformanceService.Api.Domain.Abstractions;
 using Shared.Contracts.Enums;
 
 namespace NonConformanceService.Api.Features.Ncr;

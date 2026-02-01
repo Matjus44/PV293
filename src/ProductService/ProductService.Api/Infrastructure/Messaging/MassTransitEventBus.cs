@@ -1,5 +1,5 @@
 using MassTransit;
-using ProductService.Api.Application.Abstractions;
+using ProductService.Api.Domain.Abstractions;
 using Shared.Contracts.Events;
 
 namespace ProductService.Api.Infrastructure.Messaging;

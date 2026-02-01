@@ -52,7 +52,7 @@ public class QualityRuleCachingFlowTests
         var parameter = await parameterResponse.Content.ReadFromJsonAsync<ParameterResponse>();
         parameter.Should().NotBeNull();
 
-        // Act - Create a quality rule
+        // Act - Create a quality rule (use POST to create)
         var ruleRequest = new
         {
             RuleType = RuleType.Range,
@@ -60,7 +60,7 @@ public class QualityRuleCachingFlowTests
             MaxValue = 100.0m
         };
 
-        var ruleResponse = await _fixture.ProductServiceClient.PutAsJsonAsync(
+        var ruleResponse = await _fixture.ProductServiceClient.PostAsJsonAsync(
             $"/api/products/{product.ProductId}/parameters/{parameter!.ParameterId}/rules", ruleRequest);
         ruleResponse.EnsureSuccessStatusCode();
 
@@ -120,7 +120,7 @@ public class QualityRuleCachingFlowTests
         var parameter = await parameterResponse.Content.ReadFromJsonAsync<ParameterResponse>();
         parameter.Should().NotBeNull();
 
-        // Create initial quality rule (Range: 0-100)
+        // Create initial quality rule (Range: 0-100) - use POST to create
         var initialRuleRequest = new
         {
             RuleType = RuleType.Range,
@@ -128,7 +128,7 @@ public class QualityRuleCachingFlowTests
             MaxValue = 100.0m
         };
 
-        var initialRuleResponse = await _fixture.ProductServiceClient.PutAsJsonAsync(
+        var initialRuleResponse = await _fixture.ProductServiceClient.PostAsJsonAsync(
             $"/api/products/{product.ProductId}/parameters/{parameter!.ParameterId}/rules", initialRuleRequest);
         initialRuleResponse.EnsureSuccessStatusCode();
 

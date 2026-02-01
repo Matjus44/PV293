@@ -1,13 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using MassTransit;
 using EquipmentService.Api.Infrastructure;
-using EquipmentService.Api.Features.Equipment;
+using EquipmentService.Api.Infrastructure.Services;
 using EquipmentService.Api.Features.Calibration;
-using EquipmentService.Api.Features.Maintenance;
-using EquipmentService.Api.Services;
-using System.Text.Json.Serialization;
+using EquipmentService.Api.Features.Consumers;
+using EquipmentService.Api.Features.Equipment;
 using EquipmentService.Api.Features.Inspection;
-using EquipmentService.Api.Features.Policies;
+using EquipmentService.Api.Features.Maintenance;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.ConfigureHttpJsonOptions(options =>

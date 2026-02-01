@@ -1,4 +1,4 @@
-using NonConformanceService.Api.Application.Abstractions;
+using NonConformanceService.Api.Domain.Abstractions;
 
 namespace NonConformanceService.Api.Features.Ncr;
 

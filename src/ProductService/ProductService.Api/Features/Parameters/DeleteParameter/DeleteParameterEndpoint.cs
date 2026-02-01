@@ -1,0 +1,23 @@
+using Microsoft.AspNetCore.Mvc;
+using ProductService.Api.Infrastructure.Extensions;
+
+namespace ProductService.Api.Features.Parameters.DeleteParameter;
+
+[ApiController]
+[Route("api/products/{productId:guid}/parameters")]
+[Tags("Parameters")]
+public sealed class DeleteParameterEndpoint : ControllerBase
+{
+    [HttpDelete("{parameterId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(
+        [FromRoute] Guid productId,
+        [FromRoute] Guid parameterId,
+        [FromServices] Handler handler,
+        CancellationToken ct)
+    {
+        var result = await handler.HandleAsync(new Command(productId, parameterId), ct);
+        return result.ToNoContentResult();
+    }
+}

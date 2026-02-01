@@ -1,5 +1,5 @@
 using EquipmentService.Api.Domain.Entities;
-using EquipmentService.Api.Features.Policies;
+using EquipmentService.Api.Features.Consumers;
 using EquipmentService.Api.Infrastructure;
 using FluentAssertions;
 using MassTransit;

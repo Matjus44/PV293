@@ -1,9 +1,9 @@
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
-using NonConformanceService.Api.Infrastructure;
-using NonConformanceService.Api.Application.Abstractions;
-using NonConformanceService.Api.Services;
+using NonConformanceService.Api.Domain.Abstractions;
 using NonConformanceService.Api.Features.Ncr;
+using NonConformanceService.Api.Infrastructure;
+using NonConformanceService.Api.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 

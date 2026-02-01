@@ -1,7 +1,6 @@
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
-using ProductService.Api.Application;
-using ProductService.Api.Application.Abstractions;
+using ProductService.Api.Domain.Abstractions;
 using ProductService.Api.Infrastructure;
 using ProductService.Api.Infrastructure.Messaging;
 using ProductService.Api.Infrastructure.Repositories;
@@ -51,7 +50,7 @@ builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
 builder.Services.AddScoped<IEventBus, MassTransitEventBus>();
 
 // Register Handlers
-builder.Services.AddApplication();
+builder.Services.AddFeatures();
 
 builder.Services.AddHealthChecks()
     .AddNpgSql(builder.Configuration.GetConnectionString("Database")!);

@@ -80,7 +80,7 @@ public class ProductParameterTests
     }
 
     [Fact]
-    public void CreateOrUpdateRule_ShouldCreateRule_WhenNoExistingRule()
+    public void CreateRule_ShouldCreateRule_WhenNoExistingRule()
     {
         // Arrange
         var param = ProductParameter.Create(
@@ -91,7 +91,7 @@ public class ProductParameterTests
         ).Value;
 
         // Act
-        var result = param.CreateOrUpdateRule(
+        var result = param.CreateRule(
             RuleType.Range,
             minValue: 10m,
             maxValue: 100m,
@@ -108,7 +108,7 @@ public class ProductParameterTests
     }
 
     [Fact]
-    public void CreateOrUpdateRule_ShouldIncrementVersion_WhenRuleExists()
+    public void UpdateRule_ShouldIncrementVersion_WhenRuleExists()
     {
         // Arrange
         var param = ProductParameter.Create(
@@ -118,10 +118,10 @@ public class ProductParameterTests
             DataType.Numeric
         ).Value;
 
-        param.CreateOrUpdateRule(RuleType.Range, 10m, 100m, null, null, null);
+        param.CreateRule(RuleType.Range, 10m, 100m, null, null, null);
 
         // Act
-        var result = param.CreateOrUpdateRule(
+        var result = param.UpdateRule(
             RuleType.Range,
             minValue: 20m,
             maxValue: 200m,
@@ -136,6 +136,60 @@ public class ProductParameterTests
         param.RuleVersions.Should().HaveCount(2);
     }
 
+    [Fact]
+    public void CreateRule_ShouldFail_WhenRuleAlreadyExists()
+    {
+        // Arrange
+        var param = ProductParameter.Create(
+            Guid.NewGuid(),
+            "Temperature",
+            "°C",
+            DataType.Numeric
+        ).Value;
+
+        param.CreateRule(RuleType.Range, 10m, 100m, null, null, null);
+
+        // Act
+        var result = param.CreateRule(
+            RuleType.Range,
+            minValue: 20m,
+            maxValue: 200m,
+            expectedValue: null,
+            tolerance: null,
+            allowedValues: null
+        );
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error.Description.Should().Contain("already exists");
+    }
+
+    [Fact]
+    public void UpdateRule_ShouldFail_WhenNoRuleExists()
+    {
+        // Arrange
+        var param = ProductParameter.Create(
+            Guid.NewGuid(),
+            "Temperature",
+            "°C",
+            DataType.Numeric
+        ).Value;
+
+        // Act
+        var result = param.UpdateRule(
+            RuleType.Range,
+            minValue: 20m,
+            maxValue: 200m,
+            expectedValue: null,
+            tolerance: null,
+            allowedValues: null
+        );
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error.Description.Should().Contain("No quality rule exists");
+    }
+
     [Theory]
     [InlineData(RuleType.Range, null, 100, null, null)]       // Missing MinValue
     [InlineData(RuleType.Range, 10, null, null, null)]        // Missing MaxValue
@@ -144,7 +198,7 @@ public class ProductParameterTests
     [InlineData(RuleType.Maximum, null, null, null, null)]    // Missing MaxValue
     [InlineData(RuleType.Tolerance, null, null, 50, null)]    // Missing Tolerance
     [InlineData(RuleType.Tolerance, null, null, null, 5)]     // Missing ExpectedValue
-    public void CreateOrUpdateRule_ShouldFail_WithInvalidRuleConfiguration(
+    public void CreateRule_ShouldFail_WithInvalidRuleConfiguration(
         RuleType ruleType,
         int? minValue,
         int? maxValue,
@@ -160,7 +214,7 @@ public class ProductParameterTests
         ).Value;
 
         // Act
-        var result = param.CreateOrUpdateRule(
+        var result = param.CreateRule(
             ruleType,
             minValue: minValue.HasValue ? (decimal)minValue : null,
             maxValue: maxValue.HasValue ? (decimal)maxValue : null,
@@ -174,7 +228,7 @@ public class ProductParameterTests
     }
 
     [Fact]
-    public void CreateOrUpdateRule_ShouldFail_WhenMinGreaterThanMax()
+    public void CreateRule_ShouldFail_WhenMinGreaterThanMax()
     {
         // Arrange
         var param = ProductParameter.Create(
@@ -185,7 +239,7 @@ public class ProductParameterTests
         ).Value;
 
         // Act
-        var result = param.CreateOrUpdateRule(
+        var result = param.CreateRule(
             RuleType.Range,
             minValue: 100m,
             maxValue: 10m, // Min > Max
@@ -200,7 +254,7 @@ public class ProductParameterTests
     }
 
     [Fact]
-    public void CreateOrUpdateRule_ShouldFail_WhenToleranceIsNegative()
+    public void CreateRule_ShouldFail_WhenToleranceIsNegative()
     {
         // Arrange
         var param = ProductParameter.Create(
@@ -211,7 +265,7 @@ public class ProductParameterTests
         ).Value;
 
         // Act
-        var result = param.CreateOrUpdateRule(
+        var result = param.CreateRule(
             RuleType.Tolerance,
             minValue: null,
             maxValue: null,
@@ -226,7 +280,7 @@ public class ProductParameterTests
     }
 
     [Fact]
-    public void DeleteRuleVersion_ShouldRemoveCurrentRule()
+    public void DeleteCurrentRule_ShouldRemoveCurrentRule()
     {
         // Arrange
         var param = ProductParameter.Create(
@@ -236,10 +290,10 @@ public class ProductParameterTests
             DataType.Numeric
         ).Value;
 
-        param.CreateOrUpdateRule(RuleType.Range, 10m, 100m, null, null, null);
+        param.CreateRule(RuleType.Range, 10m, 100m, null, null, null);
 
         // Act
-        var result = param.DeleteRuleVersion();
+        var result = param.DeleteCurrentRule();
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -247,7 +301,7 @@ public class ProductParameterTests
     }
 
     [Fact]
-    public void DeleteRuleVersion_ShouldFail_WhenNoRuleExists()
+    public void DeleteCurrentRule_ShouldFail_WhenNoRuleExists()
     {
         // Arrange
         var param = ProductParameter.Create(
@@ -258,7 +312,7 @@ public class ProductParameterTests
         ).Value;
 
         // Act
-        var result = param.DeleteRuleVersion();
+        var result = param.DeleteCurrentRule();
 
         // Assert
         result.IsFailure.Should().BeTrue();
@@ -278,7 +332,7 @@ public class ProductParameterTests
         param.SoftDelete();
 
         // Act
-        var result = param.CreateOrUpdateRule(
+        var result = param.CreateRule(
             RuleType.Range,
             10m, 100m, null, null, null
         );
