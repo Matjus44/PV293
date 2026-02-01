@@ -62,6 +62,12 @@ builder.Services.AddMassTransit(x =>
             e.ConfigureConsumer<CalibrationExpiryPolicy>(context);
         });
 
+        // configure endpoint for ConsecutiveFailurePolicy
+        cfg.ReceiveEndpoint("equipment-consecutive-failure-policy", e =>
+        {
+            e.ConfigureConsumer<ConsecutiveFailurePolicy>(context);
+        });
+        
         cfg.ConfigureEndpoints(context);
     });
 });
