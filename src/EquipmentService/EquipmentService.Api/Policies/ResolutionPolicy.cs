@@ -88,14 +88,8 @@ public class ResolutionPolicy : IConsumer<EquipmentInspected>
     private async Task HandleNeedsCalibration(Domain.Entities.Equipment equipment, EquipmentInspected message)
     {
         _logger.LogInformation(
-            "ResolutionPolicy: Equipment {Identifier} needs calibration. Invalidating current calibration.",
+            "ResolutionPolicy: Equipment {Identifier} needs calibration. Publishing CalibrationInvalidated.",
             equipment.Identifier);
-
-        // invalidate calibration
-        equipment.CalibrationValidUntil = DateTime.UtcNow;
-        equipment.Status = EquipmentStatus.Offline;
-        equipment.UpdatedAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
 
         await _publishEndpoint.Publish(new CalibrationInvalidated
         {
@@ -111,7 +105,6 @@ public class ResolutionPolicy : IConsumer<EquipmentInspected>
             "ResolutionPolicy: Equipment {Identifier} confirmed operational.",
             equipment.Identifier);
 
-        // only update if not already operational
         if (equipment.Status != EquipmentStatus.Operational)
         {
             equipment.MarkAsOperational();

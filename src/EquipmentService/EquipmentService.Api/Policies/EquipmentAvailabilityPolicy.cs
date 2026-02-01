@@ -10,11 +10,7 @@ public class EquipmentAvailabilityPolicy :
     IConsumer<EquipmentUpdated>,
     IConsumer<EquipmentDecommissioned>,
     IConsumer<EquipmentOperational>,
-    IConsumer<EquipmentFlagged>,
-    IConsumer<CalibrationInvalidated>,
-    IConsumer<CalibrationRecorded>,
-    IConsumer<MaintenanceStarted>,
-    IConsumer<MaintenanceCompleted>
+    IConsumer<EquipmentFlagged>
 {
     private readonly EquipmentDbContext _context;
     private readonly IPublishEndpoint _publishEndpoint;
@@ -53,26 +49,6 @@ public class EquipmentAvailabilityPolicy :
     public async Task Consume(ConsumeContext<EquipmentFlagged> context)
     {
         await PublishStatusChanged(context.Message.EquipmentId, "EquipmentFlagged");
-    }
-
-    public async Task Consume(ConsumeContext<CalibrationInvalidated> context)
-    {
-        await PublishStatusChanged(context.Message.EquipmentId, "CalibrationInvalidated");
-    }
-
-    public async Task Consume(ConsumeContext<CalibrationRecorded> context)
-    {
-        await PublishStatusChanged(context.Message.EquipmentId, "CalibrationRecorded");
-    }
-
-    public async Task Consume(ConsumeContext<MaintenanceStarted> context)
-    {
-        await PublishStatusChanged(context.Message.EquipmentId, "MaintenanceStarted");
-    }
-
-    public async Task Consume(ConsumeContext<MaintenanceCompleted> context)
-    {
-        await PublishStatusChanged(context.Message.EquipmentId, "MaintenanceCompleted");
     }
 
     private async Task PublishStatusChanged(Guid equipmentId, string triggerEvent)
