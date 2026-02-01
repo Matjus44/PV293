@@ -1,0 +1,3040 @@
+{
+	"info": {
+		"_postman_id": "qcs-collection-v1",
+		"name": "Quality Control System",
+		"description": "Comprehensive Postman collection for the Quality Control System - a microservices-based application for monitoring product quality and recording inspection data.\n\n## Services\n- **Product Service** (port 5001) - Product definitions, parameters, quality rules\n- **Equipment Service** (port 5002) - Inspection equipment registry, calibration, maintenance\n- **Inspection Service** (port 5003) - Inspection data ingestion, evaluation, result recording\n- **Non-Conformance Service** (port 5004) - NCR lifecycle management, corrective actions\n\n## Usage\n1. Import this collection and the QCS-Local environment\n2. Start all services: `docker-compose up -d`\n3. Run flows in order (Setup → Happy Path → Failure Path)\n\n## Flows\n- **0. Health Checks** - Verify all services are running\n- **1. Setup Data** - Create products, parameters, rules, equipment\n- **2. Equipment Management** - Calibration and maintenance operations\n- **3. Happy Path** - Inspection that passes\n- **4. Failure Path** - NCR workflow with corrective actions\n- **5. UseAsIs Flow** - Alternative NCR disposition\n- **6. Equipment Validation** - Rejection cases\n- **7. CRUD Operations** - All individual endpoints",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "0. Health Checks",
+			"item": [
+				{
+					"name": "Product Service Health",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl_product}}/api/products",
+							"host": ["{{baseUrl_product}}"],
+							"path": ["api", "products"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Equipment Service Health",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Inspection Service Health",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl_inspection}}/api/inspections",
+							"host": ["{{baseUrl_inspection}}"],
+							"path": ["api", "inspections"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Non-Conformance Service Health",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr"]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Quick health checks to verify all services are running and responding."
+		},
+		{
+			"name": "1. Setup Data",
+			"item": [
+				{
+					"name": "Create Product (Widget-A)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Capture product ID\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"productId\", jsonData.productId);",
+									"    console.log(\"Product ID: \" + jsonData.productId);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Widget-A\",\n    \"code\": \"WDG-A-001\",\n    \"description\": \"Standard widget for quality testing\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_product}}/api/products",
+							"host": ["{{baseUrl_product}}"],
+							"path": ["api", "products"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Add Parameter - Length",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Capture parameter ID\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"parameterId_length\", jsonData.parameterId);",
+									"    console.log(\"Length Parameter ID: \" + jsonData.parameterId);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Length\",\n    \"unit\": \"mm\",\n    \"dataType\": \"Numeric\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters",
+							"host": ["{{baseUrl_product}}"],
+							"path": ["api", "products", "{{productId}}", "parameters"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Add Parameter - Color",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Capture parameter ID\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"parameterId_color\", jsonData.parameterId);",
+									"    console.log(\"Color Parameter ID: \" + jsonData.parameterId);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Color\",\n    \"unit\": \"category\",\n    \"dataType\": \"String\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters",
+							"host": ["{{baseUrl_product}}"],
+							"path": ["api", "products", "{{productId}}", "parameters"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Quality Rule - Length (Range)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Capture rule version ID\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"ruleVersionId\", jsonData.ruleVersionId);",
+									"    console.log(\"Rule Version ID: \" + jsonData.ruleVersionId);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"ruleType\": \"Range\",\n    \"minValue\": 10.0,\n    \"maxValue\": 12.0\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters/{{parameterId_length}}/rules",
+							"host": ["{{baseUrl_product}}"],
+							"path": ["api", "products", "{{productId}}", "parameters", "{{parameterId_length}}", "rules"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Register Equipment (CNC-001)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Capture equipment ID\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"equipmentId\", jsonData.id);",
+									"    console.log(\"Equipment ID: \" + jsonData.id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"identifier\": \"CNC-001\",\n    \"name\": \"CNC Inspection System\",\n    \"type\": \"CNC\",\n    \"location\": \"Building A, Line 1\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Record Calibration (Valid 30 Days)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Calculate validUntil date (30 days from now)",
+									"var validUntil = new Date();",
+									"validUntil.setDate(validUntil.getDate() + 30);",
+									"pm.environment.set(\"calibrationValidUntil\", validUntil.toISOString());"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Capture calibration ID\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"calibrationId\", jsonData.id);",
+									"    console.log(\"Calibration ID: \" + jsonData.id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"calibratedBy\": \"John Smith\",\n    \"validUntil\": \"{{calibrationValidUntil}}\",\n    \"certificateReference\": \"CERT-2026-001\",\n    \"notes\": \"Annual calibration completed successfully\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment/{{equipmentId}}/calibration",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment", "{{equipmentId}}", "calibration"]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Setup required test data: product, parameters, quality rules, and calibrated equipment."
+		},
+		{
+			"name": "2. Equipment Management",
+			"item": [
+				{
+					"name": "Register Equipment (CNC-002)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Capture equipment ID\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"equipmentId_maintenance\", jsonData.id);",
+									"    console.log(\"Equipment ID (Maintenance): \" + jsonData.id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"identifier\": \"CNC-002\",\n    \"name\": \"CNC Backup System\",\n    \"type\": \"CNC\",\n    \"location\": \"Building A, Line 2\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Record Calibration (CNC-002)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var validUntil = new Date();",
+									"validUntil.setDate(validUntil.getDate() + 30);",
+									"pm.environment.set(\"calibrationValidUntil\", validUntil.toISOString());"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"calibratedBy\": \"Jane Doe\",\n    \"validUntil\": \"{{calibrationValidUntil}}\",\n    \"certificateReference\": \"CERT-2026-002\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment/{{equipmentId_maintenance}}/calibration",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment", "{{equipmentId_maintenance}}", "calibration"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Equipment Details",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment/{{equipmentId}}",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment", "{{equipmentId}}"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Start Maintenance",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Capture maintenance ID\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"maintenanceId\", jsonData.id);",
+									"    console.log(\"Maintenance ID: \" + jsonData.id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"type\": \"Scheduled\",\n    \"performedBy\": \"Mike Tech\",\n    \"description\": \"Quarterly preventive maintenance\",\n    \"notes\": \"Scheduled maintenance window\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment/{{equipmentId_maintenance}}/maintenance/start",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment", "{{equipmentId_maintenance}}", "maintenance", "start"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Complete Maintenance",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"notes\": \"All checks passed, equipment ready for use\",\n    \"markAsOperational\": true\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment/{{equipmentId_maintenance}}/maintenance/complete",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment", "{{equipmentId_maintenance}}", "maintenance", "complete"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Flag Equipment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"Suspected measurement drift detected\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment/{{equipmentId_maintenance}}/flag",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment", "{{equipmentId_maintenance}}", "flag"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Flagged Equipment",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment/flagged",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment", "flagged"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Mark Equipment Operational",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment/{{equipmentId_maintenance}}/mark-operational",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment", "{{equipmentId_maintenance}}", "mark-operational"]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Equipment management operations: registration, calibration, maintenance, and flagging."
+		},
+		{
+			"name": "3. Happy Path - Inspection Passes",
+			"item": [
+				{
+					"name": "Submit Automated Inspection (Pass)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Inspection passed\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"Passed\");",
+									"    pm.environment.set(\"inspectionId\", jsonData.inspectionId);",
+									"    console.log(\"Inspection ID: \" + jsonData.inspectionId);",
+									"});",
+									"",
+									"pm.test(\"All measurements passed\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    jsonData.measurements.forEach(function(m) {",
+									"        pm.expect(m.passed).to.be.true;",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": \"{{productId}}\",\n    \"equipmentId\": \"{{equipmentId}}\",\n    \"sourceType\": \"CNC\",\n    \"inspector\": \"AutomatedSystem\",\n    \"notes\": \"Automated inspection run\",\n    \"measurements\": [\n        {\n            \"parameterId\": \"{{parameterId_length}}\",\n            \"parameterName\": \"Length\",\n            \"measuredValue\": \"11.0\"\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_inspection}}/api/inspections",
+							"host": ["{{baseUrl_inspection}}"],
+							"path": ["api", "inspections"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Inspection Result",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Inspection status is Passed\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"Passed\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl_inspection}}/api/inspections/{{inspectionId}}",
+							"host": ["{{baseUrl_inspection}}"],
+							"path": ["api", "inspections", "{{inspectionId}}"]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Happy path flow where an inspection passes quality checks with no NCR created."
+		},
+		{
+			"name": "4. Failure Path - NCR Workflow",
+			"item": [
+				{
+					"name": "Submit Inspection (Fails)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Inspection failed\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"Failed\");",
+									"    pm.environment.set(\"inspectionId_failed\", jsonData.inspectionId);",
+									"    console.log(\"Failed Inspection ID: \" + jsonData.inspectionId);",
+									"});",
+									"",
+									"pm.test(\"Length measurement failed\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    var lengthMeasurement = jsonData.measurements.find(m => m.parameterId === pm.environment.get(\"parameterId_length\"));",
+									"    if (lengthMeasurement) {",
+									"        pm.expect(lengthMeasurement.passed).to.be.false;",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": \"{{productId}}\",\n    \"equipmentId\": \"{{equipmentId}}\",\n    \"sourceType\": \"CNC\",\n    \"inspector\": \"AutomatedSystem\",\n    \"notes\": \"Automated inspection - out of tolerance\",\n    \"measurements\": [\n        {\n            \"parameterId\": \"{{parameterId_length}}\",\n            \"parameterName\": \"Length\",\n            \"measuredValue\": \"15.5\"\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_inspection}}/api/inspections",
+							"host": ["{{baseUrl_inspection}}"],
+							"path": ["api", "inspections"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Wait for NCR Creation",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Wait 2 seconds for event processing",
+									"setTimeout(function(){}, 2000);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/open",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "open"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get NCR (Auto-Created)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Find and capture NCR ID\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    // Find NCR with matching inspection ID",
+									"    var failedInspectionId = pm.environment.get(\"inspectionId_failed\");",
+									"    if (Array.isArray(jsonData)) {",
+									"        var ncr = jsonData.find(n => n.inspectionId === failedInspectionId);",
+									"        if (ncr) {",
+									"            pm.environment.set(\"ncrId\", ncr.id);",
+									"            console.log(\"NCR ID: \" + ncr.id);",
+									"        } else if (jsonData.length > 0) {",
+									"            // Use the latest NCR if no match found",
+									"            pm.environment.set(\"ncrId\", jsonData[jsonData.length - 1].id);",
+									"            console.log(\"NCR ID (latest): \" + jsonData[jsonData.length - 1].id);",
+									"        }",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/open",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "open"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Assign Investigator",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"assignedTo\": \"john.doe@company.com\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/{{ncrId}}/assign",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "{{ncrId}}", "assign"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Record Root Cause",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"rootCause\": \"CNC machine tool wear causing dimensional drift beyond tolerance\",\n    \"rootCauseCategory\": \"Equipment\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/{{ncrId}}/root-cause",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "{{ncrId}}", "root-cause"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Decide Disposition (Rework)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"disposition\": \"Rework\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/{{ncrId}}/disposition",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "{{ncrId}}", "disposition"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Add Corrective Action",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Calculate due date (7 days from now)",
+									"var dueDate = new Date();",
+									"dueDate.setDate(dueDate.getDate() + 7);",
+									"pm.environment.set(\"actionDueDate\", dueDate.toISOString());"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Capture corrective action ID\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"correctiveActionId\", jsonData.actionId);",
+									"    console.log(\"Corrective Action ID: \" + jsonData.actionId);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"description\": \"Replace worn cutting tool on CNC machine and recalibrate\",\n    \"type\": \"Corrective\",\n    \"assignedTo\": \"maintenance.team@company.com\",\n    \"dueDate\": \"{{actionDueDate}}\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/{{ncrId}}/corrective-action",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "{{ncrId}}", "corrective-action"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Start Corrective Action",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"startedBy\": \"mike.tech@company.com\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/{{ncrId}}/corrective-action/{{correctiveActionId}}/start",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "{{ncrId}}", "corrective-action", "{{correctiveActionId}}", "start"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Implement Corrective Action",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/{{ncrId}}/corrective-action/{{correctiveActionId}}/implement",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "{{ncrId}}", "corrective-action", "{{correctiveActionId}}", "implement"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Request Verification",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"Corrective actions completed, requesting re-inspection to verify fix\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/{{ncrId}}/request-verification",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "{{ncrId}}", "request-verification"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Submit Re-Inspection (Pass)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Re-inspection passed\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"Passed\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": \"{{productId}}\",\n    \"equipmentId\": \"{{equipmentId}}\",\n    \"sourceType\": \"CNC\",\n    \"inspector\": \"QualityEngineer\",\n    \"notes\": \"Re-inspection after corrective action\",\n    \"measurements\": [\n        {\n            \"parameterId\": \"{{parameterId_length}}\",\n            \"parameterName\": \"Length\",\n            \"measuredValue\": \"11.2\"\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_inspection}}/api/inspections",
+							"host": ["{{baseUrl_inspection}}"],
+							"path": ["api", "inspections"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Close NCR",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"disposition\": \"Rework\",\n    \"closedBy\": \"quality.manager@company.com\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/{{ncrId}}/close",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "{{ncrId}}", "close"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Verify NCR Closed",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"NCR is closed\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"Closed\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/{{ncrId}}",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "{{ncrId}}"]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Complete NCR workflow: failed inspection triggers NCR, investigation, corrective action, and closure."
+		},
+		{
+			"name": "5. UseAsIs Approval Flow",
+			"item": [
+				{
+					"name": "Submit Inspection (Fails - Minor Issue)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Inspection failed\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"Failed\");",
+									"    pm.environment.set(\"inspectionId_useasis\", jsonData.inspectionId);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": \"{{productId}}\",\n    \"equipmentId\": \"{{equipmentId}}\",\n    \"sourceType\": \"CNC\",\n    \"inspector\": \"AutomatedSystem\",\n    \"notes\": \"Slight deviation from tolerance - cosmetic only\",\n    \"measurements\": [\n        {\n            \"parameterId\": \"{{parameterId_length}}\",\n            \"parameterName\": \"Length\",\n            \"measuredValue\": \"12.3\"\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_inspection}}/api/inspections",
+							"host": ["{{baseUrl_inspection}}"],
+							"path": ["api", "inspections"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get NCR for UseAsIs Flow",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Find and capture NCR ID\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    if (Array.isArray(jsonData) && jsonData.length > 0) {",
+									"        // Get the latest open NCR",
+									"        pm.environment.set(\"ncrId_useasis\", jsonData[jsonData.length - 1].id);",
+									"        console.log(\"NCR ID (UseAsIs): \" + jsonData[jsonData.length - 1].id);",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/open",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "open"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Assign Investigator",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"assignedTo\": \"jane.smith@company.com\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/{{ncrId_useasis}}/assign",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "{{ncrId_useasis}}", "assign"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Record Root Cause",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"rootCause\": \"Minor cosmetic deviation within functional tolerance\",\n    \"rootCauseCategory\": \"Design\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/{{ncrId_useasis}}/root-cause",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "{{ncrId_useasis}}", "root-cause"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Decide Disposition (UseAsIs)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"disposition\": \"UseAsIs\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/{{ncrId_useasis}}/disposition",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "{{ncrId_useasis}}", "disposition"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Approve UseAsIs",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"approvedBy\": \"quality.manager@company.com\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/{{ncrId_useasis}}/approve",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "{{ncrId_useasis}}", "approve"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Close NCR",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"disposition\": \"UseAsIs\",\n    \"closedBy\": \"quality.director@company.com\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_ncr}}/api/ncr/{{ncrId_useasis}}/close",
+							"host": ["{{baseUrl_ncr}}"],
+							"path": ["api", "ncr", "{{ncrId_useasis}}", "close"]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Alternative NCR flow where minor deviation is approved for use as-is without rework."
+		},
+		{
+			"name": "6. Equipment Validation (Rejected Cases)",
+			"item": [
+				{
+					"name": "Setup - Register Equipment (Expired)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Capture equipment ID\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"equipmentId_expired\", jsonData.id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"identifier\": \"GAUGE-001\",\n    \"name\": \"Precision Gauge (Expired Cal)\",\n    \"type\": \"Gauge\",\n    \"location\": \"Inspection Lab\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Setup - Expired Calibration",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"calibratedBy\": \"Calibration Lab\",\n    \"validUntil\": \"2024-01-01T00:00:00Z\",\n    \"certificateReference\": \"CERT-EXPIRED\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment/{{equipmentId_expired}}/calibration",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment", "{{equipmentId_expired}}", "calibration"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Submit Inspection - Expired Calibration (Rejected)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 or 400\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([201, 400]);",
+									"});",
+									"",
+									"pm.test(\"Inspection rejected or has rejection reason\", function() {",
+									"    if (pm.response.code === 201) {",
+									"        var jsonData = pm.response.json();",
+									"        pm.expect(jsonData.status).to.eql(\"Rejected\");",
+									"        pm.expect(jsonData.rejectionReason).to.include(\"calibration\");",
+									"    } else {",
+									"        var jsonData = pm.response.json();",
+									"        console.log(\"Rejection response: \" + JSON.stringify(jsonData));",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": \"{{productId}}\",\n    \"equipmentId\": \"{{equipmentId_expired}}\",\n    \"sourceType\": \"CNC\",\n    \"inspector\": \"AutomatedSystem\",\n    \"measurements\": [\n        {\n            \"parameterId\": \"{{parameterId_length}}\",\n            \"parameterName\": \"Length\",\n            \"measuredValue\": \"11.0\"\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_inspection}}/api/inspections",
+							"host": ["{{baseUrl_inspection}}"],
+							"path": ["api", "inspections"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Setup - Register Equipment (Flagged)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Capture equipment ID\", function() {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"equipmentId_flagged\", jsonData.id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"identifier\": \"VISUAL-001\",\n    \"name\": \"Visual Inspection System (Flagged)\",\n    \"type\": \"VisualSystem\",\n    \"location\": \"Line 3\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Setup - Calibrate Flagged Equipment",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var validUntil = new Date();",
+									"validUntil.setDate(validUntil.getDate() + 30);",
+									"pm.environment.set(\"calibrationValidUntil\", validUntil.toISOString());"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"calibratedBy\": \"Calibration Lab\",\n    \"validUntil\": \"{{calibrationValidUntil}}\",\n    \"certificateReference\": \"CERT-FLAGGED\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment/{{equipmentId_flagged}}/calibration",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment", "{{equipmentId_flagged}}", "calibration"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Setup - Flag Equipment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"Lens contamination detected - requires cleaning\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment/{{equipmentId_flagged}}/flag",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment", "{{equipmentId_flagged}}", "flag"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Submit Inspection - Flagged Equipment (Rejected)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 or 400\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([201, 400]);",
+									"});",
+									"",
+									"pm.test(\"Inspection rejected\", function() {",
+									"    if (pm.response.code === 201) {",
+									"        var jsonData = pm.response.json();",
+									"        pm.expect(jsonData.status).to.eql(\"Rejected\");",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": \"{{productId}}\",\n    \"equipmentId\": \"{{equipmentId_flagged}}\",\n    \"sourceType\": \"VisualSystem\",\n    \"inspector\": \"AutomatedSystem\",\n    \"measurements\": [\n        {\n            \"parameterId\": \"{{parameterId_length}}\",\n            \"parameterName\": \"Length\",\n            \"measuredValue\": \"11.0\"\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_inspection}}/api/inspections",
+							"host": ["{{baseUrl_inspection}}"],
+							"path": ["api", "inspections"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Setup - Start Maintenance on Equipment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Allow both 201 (success) and 409 (already under maintenance)",
+									"pm.test(\"Status code is 201 or 409\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([201, 409]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"type\": \"Corrective\",\n    \"performedBy\": \"Maintenance Team\",\n    \"description\": \"Lens cleaning and realignment\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_equipment}}/api/equipment/{{equipmentId_flagged}}/maintenance/start",
+							"host": ["{{baseUrl_equipment}}"],
+							"path": ["api", "equipment", "{{equipmentId_flagged}}", "maintenance", "start"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Submit Inspection - Equipment Under Maintenance (Rejected)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 or 400\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([201, 400]);",
+									"});",
+									"",
+									"pm.test(\"Inspection rejected\", function() {",
+									"    if (pm.response.code === 201) {",
+									"        var jsonData = pm.response.json();",
+									"        pm.expect(jsonData.status).to.eql(\"Rejected\");",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": \"{{productId}}\",\n    \"equipmentId\": \"{{equipmentId_flagged}}\",\n    \"sourceType\": \"VisualSystem\",\n    \"inspector\": \"AutomatedSystem\",\n    \"measurements\": [\n        {\n            \"parameterId\": \"{{parameterId_length}}\",\n            \"parameterName\": \"Length\",\n            \"measuredValue\": \"11.0\"\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl_inspection}}/api/inspections",
+							"host": ["{{baseUrl_inspection}}"],
+							"path": ["api", "inspections"]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Demonstrates inspection rejection when equipment validation fails (expired calibration, flagged, under maintenance)."
+		},
+		{
+			"name": "7. CRUD Operations",
+			"item": [
+				{
+					"name": "Products",
+					"item": [
+						{
+							"name": "Create Product",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code is 201\", function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"",
+											"pm.test(\"Capture product ID\", function() {",
+											"    var jsonData = pm.response.json();",
+											"    pm.environment.set(\"crud_productId\", jsonData.productId);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"Test Product\",\n    \"code\": \"TEST-001\",\n    \"description\": \"Product for CRUD testing\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Products",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Product by ID",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{crud_productId}}",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{crud_productId}}"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Product with Details",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{crud_productId}}/details",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{crud_productId}}", "details"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Product",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"Updated Test Product\",\n    \"code\": \"TEST-001-UPD\",\n    \"description\": \"Updated description\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{crud_productId}}",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{crud_productId}}"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Product",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{crud_productId}}",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{crud_productId}}"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Parameters",
+					"item": [
+						{
+							"name": "Add Parameter",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code is 201\", function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"",
+											"pm.test(\"Capture parameter ID\", function() {",
+											"    var jsonData = pm.response.json();",
+											"    pm.environment.set(\"crud_parameterId\", jsonData.parameterId);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"Weight\",\n    \"unit\": \"kg\",\n    \"dataType\": \"Numeric\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{productId}}", "parameters"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Parameters",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{productId}}", "parameters"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Parameter by ID",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters/{{crud_parameterId}}",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{productId}}", "parameters", "{{crud_parameterId}}"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Parameter",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"Updated Weight\",\n    \"unit\": \"g\",\n    \"dataType\": \"Numeric\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters/{{crud_parameterId}}",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{productId}}", "parameters", "{{crud_parameterId}}"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Parameter",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters/{{crud_parameterId}}",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{productId}}", "parameters", "{{crud_parameterId}}"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Quality Rules",
+					"item": [
+						{
+							"name": "Update Rule (Range)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code is 200\", function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"",
+											"pm.test(\"Capture rule ID\", function() {",
+											"    var jsonData = pm.response.json();",
+											"    pm.environment.set(\"crud_ruleId\", jsonData.ruleVersionId);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"ruleType\": \"Range\",\n    \"minValue\": 5.0,\n    \"maxValue\": 15.0\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters/{{parameterId_length}}/rules",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{productId}}", "parameters", "{{parameterId_length}}", "rules"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Rule (Tolerance)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"ruleType\": \"Tolerance\",\n    \"expectedValue\": 10.0,\n    \"tolerance\": 0.5\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters/{{parameterId_length}}/rules",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{productId}}", "parameters", "{{parameterId_length}}", "rules"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Rule (Minimum)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"ruleType\": \"Minimum\",\n    \"minValue\": 8.0\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters/{{parameterId_length}}/rules",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{productId}}", "parameters", "{{parameterId_length}}", "rules"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Rule (Maximum)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"ruleType\": \"Maximum\",\n    \"maxValue\": 15.0\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters/{{parameterId_length}}/rules",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{productId}}", "parameters", "{{parameterId_length}}", "rules"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Rule (Exact)",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"ruleType\": \"Exact\",\n    \"expectedValue\": 10.0\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters/{{parameterId_length}}/rules",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{productId}}", "parameters", "{{parameterId_length}}", "rules"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Rules",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters/{{parameterId_length}}/rules",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{productId}}", "parameters", "{{parameterId_length}}", "rules"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Current Rule",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters/{{parameterId_length}}/rules/current",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{productId}}", "parameters", "{{parameterId_length}}", "rules", "current"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Current Rule",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_product}}/api/products/{{productId}}/parameters/{{parameterId_length}}/rules",
+									"host": ["{{baseUrl_product}}"],
+									"path": ["api", "products", "{{productId}}", "parameters", "{{parameterId_length}}", "rules"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Equipment",
+					"item": [
+						{
+							"name": "Register Equipment",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code is 201\", function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"",
+											"pm.test(\"Capture equipment ID\", function() {",
+											"    var jsonData = pm.response.json();",
+											"    pm.environment.set(\"crud_equipmentId\", jsonData.id);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"identifier\": \"TEST-EQ-001\",\n    \"name\": \"Test Equipment\",\n    \"type\": \"MeasuringInstrument\",\n    \"location\": \"Test Lab\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_equipment}}/api/equipment",
+									"host": ["{{baseUrl_equipment}}"],
+									"path": ["api", "equipment"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Equipment",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_equipment}}/api/equipment",
+									"host": ["{{baseUrl_equipment}}"],
+									"path": ["api", "equipment"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Equipment (Include Decommissioned)",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_equipment}}/api/equipment?includeDecommissioned=true",
+									"host": ["{{baseUrl_equipment}}"],
+									"path": ["api", "equipment"],
+									"query": [
+										{
+											"key": "includeDecommissioned",
+											"value": "true"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Equipment by ID",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_equipment}}/api/equipment/{{crud_equipmentId}}",
+									"host": ["{{baseUrl_equipment}}"],
+									"path": ["api", "equipment", "{{crud_equipmentId}}"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Flagged Equipment",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_equipment}}/api/equipment/flagged",
+									"host": ["{{baseUrl_equipment}}"],
+									"path": ["api", "equipment", "flagged"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Equipment",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"identifier\": \"TEST-EQ-001-UPD\",\n    \"name\": \"Updated Test Equipment\",\n    \"location\": \"New Test Lab\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_equipment}}/api/equipment/{{crud_equipmentId}}",
+									"host": ["{{baseUrl_equipment}}"],
+									"path": ["api", "equipment", "{{crud_equipmentId}}"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Flag Equipment",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"reason\": \"Suspected measurement drift\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_equipment}}/api/equipment/{{crud_equipmentId}}/flag",
+									"host": ["{{baseUrl_equipment}}"],
+									"path": ["api", "equipment", "{{crud_equipmentId}}", "flag"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Mark Operational",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_equipment}}/api/equipment/{{crud_equipmentId}}/mark-operational",
+									"host": ["{{baseUrl_equipment}}"],
+									"path": ["api", "equipment", "{{crud_equipmentId}}", "mark-operational"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Record Calibration",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"var validUntil = new Date();",
+											"validUntil.setDate(validUntil.getDate() + 365);",
+											"pm.environment.set(\"calibrationValidUntil\", validUntil.toISOString());"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"calibratedBy\": \"Calibration Lab\",\n    \"validUntil\": \"{{calibrationValidUntil}}\",\n    \"certificateReference\": \"CERT-2026-TEST\",\n    \"notes\": \"Annual calibration\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_equipment}}/api/equipment/{{crud_equipmentId}}/calibration",
+									"host": ["{{baseUrl_equipment}}"],
+									"path": ["api", "equipment", "{{crud_equipmentId}}", "calibration"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Invalidate Calibration",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"reason\": \"Equipment dropped - calibration may be compromised\",\n    \"invalidatedBy\": \"quality.engineer@company.com\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_equipment}}/api/equipment/{{crud_equipmentId}}/calibration/invalidate",
+									"host": ["{{baseUrl_equipment}}"],
+									"path": ["api", "equipment", "{{crud_equipmentId}}", "calibration", "invalidate"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Start Maintenance",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"type\": \"Scheduled\",\n    \"performedBy\": \"Maintenance Team\",\n    \"description\": \"Scheduled preventive maintenance\",\n    \"notes\": \"Q1 2026 maintenance window\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_equipment}}/api/equipment/{{crud_equipmentId}}/maintenance/start",
+									"host": ["{{baseUrl_equipment}}"],
+									"path": ["api", "equipment", "{{crud_equipmentId}}", "maintenance", "start"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Complete Maintenance",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"notes\": \"All maintenance tasks completed successfully\",\n    \"markAsOperational\": true\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_equipment}}/api/equipment/{{crud_equipmentId}}/maintenance/complete",
+									"host": ["{{baseUrl_equipment}}"],
+									"path": ["api", "equipment", "{{crud_equipmentId}}", "maintenance", "complete"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Inspect Equipment",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"inspectedBy\": \"quality.engineer@company.com\",\n    \"inspectionResult\": \"Operational\",\n    \"notes\": \"Equipment functioning normally\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_equipment}}/api/equipment/{{crud_equipmentId}}/inspect",
+									"host": ["{{baseUrl_equipment}}"],
+									"path": ["api", "equipment", "{{crud_equipmentId}}", "inspect"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Decommission Equipment",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_equipment}}/api/equipment/{{crud_equipmentId}}",
+									"host": ["{{baseUrl_equipment}}"],
+									"path": ["api", "equipment", "{{crud_equipmentId}}"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Inspections",
+					"item": [
+						{
+							"name": "Submit Inspection",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code is 201\", function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"",
+											"pm.test(\"Capture inspection ID\", function() {",
+											"    var jsonData = pm.response.json();",
+											"    pm.environment.set(\"crud_inspectionId\", jsonData.inspectionId);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"productId\": \"{{productId}}\",\n    \"equipmentId\": \"{{equipmentId}}\",\n    \"sourceType\": \"Manual\",\n    \"inspector\": \"quality.inspector@company.com\",\n    \"notes\": \"Manual quality inspection\",\n    \"measurements\": [\n        {\n            \"parameterId\": \"{{parameterId_length}}\",\n            \"parameterName\": \"Length\",\n            \"measuredValue\": \"11.0\"\n        }\n    ]\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_inspection}}/api/inspections",
+									"host": ["{{baseUrl_inspection}}"],
+									"path": ["api", "inspections"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get All Inspections",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_inspection}}/api/inspections",
+									"host": ["{{baseUrl_inspection}}"],
+									"path": ["api", "inspections"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Inspection by ID",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_inspection}}/api/inspections/{{crud_inspectionId}}",
+									"host": ["{{baseUrl_inspection}}"],
+									"path": ["api", "inspections", "{{crud_inspectionId}}"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Filter Inspections by Product",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_inspection}}/api/inspections?productId={{productId}}",
+									"host": ["{{baseUrl_inspection}}"],
+									"path": ["api", "inspections"],
+									"query": [
+										{
+											"key": "productId",
+											"value": "{{productId}}"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Filter Inspections by Equipment",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_inspection}}/api/inspections?equipmentId={{equipmentId}}",
+									"host": ["{{baseUrl_inspection}}"],
+									"path": ["api", "inspections"],
+									"query": [
+										{
+											"key": "equipmentId",
+											"value": "{{equipmentId}}"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Filter Inspections by Status (Passed)",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_inspection}}/api/inspections?status=Passed",
+									"host": ["{{baseUrl_inspection}}"],
+									"path": ["api", "inspections"],
+									"query": [
+										{
+											"key": "status",
+											"value": "Passed"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Filter Inspections by Status (Failed)",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_inspection}}/api/inspections?status=Failed",
+									"host": ["{{baseUrl_inspection}}"],
+									"path": ["api", "inspections"],
+									"query": [
+										{
+											"key": "status",
+											"value": "Failed"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Filter Inspections with Pagination",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_inspection}}/api/inspections?page=1&pageSize=10",
+									"host": ["{{baseUrl_inspection}}"],
+									"path": ["api", "inspections"],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "pageSize",
+											"value": "10"
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "NCRs",
+					"item": [
+						{
+							"name": "Create NCR",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code is 201\", function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"",
+											"pm.test(\"Capture NCR ID\", function() {",
+											"    var jsonData = pm.response.json();",
+											"    pm.environment.set(\"crud_ncrId\", jsonData.id);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"inspectionId\": \"{{inspectionId_failed}}\",\n    \"productId\": \"{{productId}}\",\n    \"notes\": \"Manual NCR creation for failed inspection\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get All NCRs",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Open NCRs",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr/open",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr", "open"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get NCR by ID",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr/{{crud_ncrId}}",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr", "{{crud_ncrId}}"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Assign NCR",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"assignedTo\": \"investigator@company.com\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr/{{crud_ncrId}}/assign",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr", "{{crud_ncrId}}", "assign"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Record Root Cause",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"rootCause\": \"Material batch variation causing dimensional inconsistency\",\n    \"rootCauseCategory\": \"Material\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr/{{crud_ncrId}}/root-cause",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr", "{{crud_ncrId}}", "root-cause"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Decide Disposition",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"disposition\": \"Scrap\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr/{{crud_ncrId}}/disposition",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr", "{{crud_ncrId}}", "disposition"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Approve UseAsIs",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"approvedBy\": \"quality.manager@company.com\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr/{{crud_ncrId}}/approve",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr", "{{crud_ncrId}}", "approve"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Add Corrective Action",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"var dueDate = new Date();",
+											"dueDate.setDate(dueDate.getDate() + 14);",
+											"pm.environment.set(\"actionDueDate\", dueDate.toISOString());"
+										],
+										"type": "text/javascript"
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test(\"Status code is 201\", function () {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"",
+											"pm.test(\"Capture action ID\", function() {",
+											"    var jsonData = pm.response.json();",
+											"    pm.environment.set(\"crud_actionId\", jsonData.actionId);",
+											"});"
+										],
+										"type": "text/javascript"
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"description\": \"Review and update material specifications with supplier\",\n    \"type\": \"Preventive\",\n    \"assignedTo\": \"procurement@company.com\",\n    \"dueDate\": \"{{actionDueDate}}\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr/{{crud_ncrId}}/corrective-action",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr", "{{crud_ncrId}}", "corrective-action"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Corrective Actions",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr/{{crud_ncrId}}/corrective-action",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr", "{{crud_ncrId}}", "corrective-action"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Corrective Action",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"description\": \"Updated: Review material specs and negotiate new quality agreement with supplier\",\n    \"assignedTo\": \"quality.procurement@company.com\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr/{{crud_ncrId}}/corrective-action/{{crud_actionId}}",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr", "{{crud_ncrId}}", "corrective-action", "{{crud_actionId}}"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Start Corrective Action",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"startedBy\": \"quality.procurement@company.com\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr/{{crud_ncrId}}/corrective-action/{{crud_actionId}}/start",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr", "{{crud_ncrId}}", "corrective-action", "{{crud_actionId}}", "start"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Implement Corrective Action",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr/{{crud_ncrId}}/corrective-action/{{crud_actionId}}/implement",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr", "{{crud_ncrId}}", "corrective-action", "{{crud_actionId}}", "implement"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Request Verification",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"reason\": \"All corrective actions implemented, requesting final verification\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr/{{crud_ncrId}}/request-verification",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr", "{{crud_ncrId}}", "request-verification"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Close NCR",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"disposition\": \"Scrap\",\n    \"closedBy\": \"quality.manager@company.com\"\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr/{{crud_ncrId}}/close",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr", "{{crud_ncrId}}", "close"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Systemic Issues",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl_ncr}}/api/ncr/systemic-issues",
+									"host": ["{{baseUrl_ncr}}"],
+									"path": ["api", "ncr", "systemic-issues"]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			],
+			"description": "Individual CRUD operations organized by resource type for reference and ad-hoc testing."
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl_product",
+			"value": "http://localhost:5001"
+		},
+		{
+			"key": "baseUrl_equipment",
+			"value": "http://localhost:5002"
+		},
+		{
+			"key": "baseUrl_inspection",
+			"value": "http://localhost:5003"
+		},
+		{
+			"key": "baseUrl_ncr",
+			"value": "http://localhost:5004"
+		}
+	]
+}

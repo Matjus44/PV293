@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using InspectionService.Api.Infrastructure;
@@ -5,6 +6,11 @@ using InspectionService.Api.Features.Inspections;
 using InspectionService.Api.Features.Inspections.SubmitInspection;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
 
 // Add DbContext
 builder.Services.AddDbContext<InspectionDbContext>(options =>

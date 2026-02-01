@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using NonConformanceService.Api.Domain.Abstractions;
@@ -6,6 +7,12 @@ using NonConformanceService.Api.Infrastructure;
 using NonConformanceService.Api.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    options.SerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
+});
 
 // database
 builder.Services.AddDbContext<NcrDbContext>(options =>

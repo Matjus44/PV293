@@ -8,8 +8,8 @@ public class GetAllEquipmentEndpoint : ControllerBase
 {
     [HttpGet("/api/equipment")]
     public static async Task<IResult> Handle(
-        [FromQuery] bool includeDecommissioned,
-        EquipmentDbContext context)
+        EquipmentDbContext context,
+        [FromQuery] bool includeDecommissioned = false)
     {
         var query = context.Equipment.AsQueryable();
 
